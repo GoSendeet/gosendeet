@@ -132,10 +132,8 @@ export const resolveStateForValidation = (state?: string, city?: string) => {
 
 export const isDeliveryLocationAllowed = (state?: string, city?: string) => {
   const resolvedState = resolveStateForValidation(state, city);
-
-  if (isLagosState(resolvedState)) return true;
-  if (isOyoState(resolvedState)) return isIbadanCity(city);
-  return false;
+  if (!resolvedState) return false;
+  return Boolean(STATE_LOOKUP[normalizeStateKey(resolvedState)]);
 };
 
 export const resolveStateValue = (value?: string) => {
