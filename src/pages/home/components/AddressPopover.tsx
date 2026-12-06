@@ -26,10 +26,9 @@ import {
   getCityOptions,
   inferAllowedLocationFromText,
   isDeliveryLocationAllowed,
-  isLagosState,
-  isOyoState,
   parseAddressComponents,
   parseAddressFields,
+  STATE_OPTIONS,
 } from "@/utils/address";
 
 interface AddressPopoverProps {
@@ -42,8 +41,6 @@ interface AddressPopoverProps {
   onQueryChange: (query: string) => void;
   onSelect: (location: string, breakdown?: { city: string; state: string }) => void;
 }
-
-const MANUAL_STATE_OPTIONS = ["Lagos State", "Oyo State"];
 
 export function AddressPopover({
   appearance = "default",
@@ -108,9 +105,7 @@ export function AddressPopover({
   }, [query, status, suggestions.length, suggestionsLoading]);
 
   const cityOptions = useMemo(() => {
-    const options = isOyoState(manualAddress.state)
-      ? ["Ibadan"]
-      : getCityOptions(manualAddress.state);
+    const options = getCityOptions(manualAddress.state);
     if (
       manualAddress.city &&
       !options.some(
@@ -120,7 +115,6 @@ export function AddressPopover({
     ) {
       return [manualAddress.city, ...options];
     }
-
     return options;
   }, [manualAddress.city, manualAddress.state]);
 
@@ -214,11 +208,6 @@ export function AddressPopover({
   };
 
   const handleManualStateChange = (state: string) => {
-    if (!isLagosState(state) && !isOyoState(state)) {
-      toast.error(DELIVERY_RESTRICTION_MESSAGE);
-      return;
-    }
-
     setManualAddress((current) => ({
       ...current,
       state,
@@ -229,16 +218,10 @@ export function AddressPopover({
   };
 
   const handleManualCityChange = (city: string) => {
-    const resolvedState = CITY_STATE_MAP[city] || manualAddress.state;
-    if (!isDeliveryLocationAllowed(resolvedState, city)) {
-      toast.error(DELIVERY_RESTRICTION_MESSAGE);
-      return;
-    }
-
     setManualAddress((current) => ({
       ...current,
       city,
-      state: resolvedState,
+      state: CITY_STATE_MAP[city] || current.state,
     }));
   };
 
@@ -458,7 +441,7 @@ export function AddressPopover({
                     <SelectValue placeholder="State" />
                   </SelectTrigger>
                   <SelectContent>
-                    {MANUAL_STATE_OPTIONS.map((state) => (
+                    {STATE_OPTIONS.map((state) => (
                       <SelectItem key={state} value={state}>
                         {state.replace(" State", "")}
                       </SelectItem>

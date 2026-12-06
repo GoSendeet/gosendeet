@@ -26,15 +26,11 @@ import {
   getCityOptions,
   inferAllowedLocationFromText,
   isDeliveryLocationAllowed,
-  isIbadanCity,
-  isLagosState,
-  isOyoState,
   NORMALIZED_CITY_LOOKUP,
   normalizeCityKey,
   normalizeStateKey,
   parseAddressComponents,
   parseAddressFields,
-  STATE_CITY_MAP,
   STATE_OPTIONS,
 } from "@/utils/address";
 import { toast } from "sonner";
@@ -123,18 +119,8 @@ export function AddressModal({
           inferAllowedLocationFromText(suggestionDescription) ||
           inferAllowedLocationFromText(formattedAddress) ||
           inferAllowedLocationFromText(placeName);
-        const parsedLocationIsAllowed = isDeliveryLocationAllowed(
-          parsed.state,
-          parsed.city,
-        );
-        const finalState =
-          parsedLocationIsAllowed
-            ? parsed.state || inferredLocation?.state || ""
-            : inferredLocation?.state || parsed.state || "";
-        const finalCity =
-          parsedLocationIsAllowed
-            ? parsed.city || inferredLocation?.city || ""
-            : inferredLocation?.city || parsed.city || "";
+        const finalState = parsed.state || inferredLocation?.state || "";
+        const finalCity = parsed.city || inferredLocation?.city || "";
 
         if (!isDeliveryLocationAllowed(finalState, finalCity)) {
           toast.error(DELIVERY_RESTRICTION_MESSAGE);
@@ -159,13 +145,6 @@ export function AddressModal({
   };
 
   const handleCityChange = (city: string) => {
-    const resolvedState = CITY_STATE_MAP[city] || manualAddress.state;
-
-    if (!isDeliveryLocationAllowed(resolvedState, city)) {
-      toast.error(DELIVERY_RESTRICTION_MESSAGE);
-      return;
-    }
-
     setManualAddress((prev) => ({
       ...prev,
       city,
@@ -174,37 +153,17 @@ export function AddressModal({
   };
 
   const handleStateChange = (state: string) => {
-    if (!isLagosState(state) && !isOyoState(state)) {
-      toast.error(DELIVERY_RESTRICTION_MESSAGE);
-      return;
-    }
-
     setManualAddress((prev) => {
-      if (isOyoState(state)) {
-        const ibadanOption =
-          (STATE_CITY_MAP[state] || []).find((city) => isIbadanCity(city)) ||
-          prev.city ||
-          "Ibadan";
-
-        return {
-          ...prev,
-          state,
-          city: isIbadanCity(prev.city) ? prev.city : ibadanOption,
-        };
-      }
-
       const canonicalCityKey =
         NORMALIZED_CITY_LOOKUP[normalizeCityKey(prev.city)] || "";
-      const cityState = canonicalCityKey
-        ? CITY_STATE_MAP[canonicalCityKey]
-        : "";
-      const cityBelongsToLagos =
-        cityState && normalizeStateKey(cityState) === "lagos";
-
+      const cityBelongsToState =
+        canonicalCityKey
+          ? normalizeStateKey(CITY_STATE_MAP[canonicalCityKey] || "") === normalizeStateKey(state)
+          : false;
       return {
         ...prev,
         state,
-        city: cityBelongsToLagos || !prev.city ? prev.city : "",
+        city: cityBelongsToState || !prev.city ? prev.city : "",
       };
     });
   };
