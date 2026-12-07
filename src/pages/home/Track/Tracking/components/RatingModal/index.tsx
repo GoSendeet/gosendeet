@@ -17,12 +17,14 @@ interface RatingModalProps {
   open: boolean;
   onOpenRatingModal: (open: boolean) => void;
   bookingId: string;
+  onSuccess?: () => void;
 }
 
 const RatingModal = ({
   open,
   onOpenRatingModal,
   bookingId,
+  onSuccess,
 }: RatingModalProps) => {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -35,6 +37,7 @@ const RatingModal = ({
       onOpenRatingModal(false);
       setRating(0);
       setComment("");
+      onSuccess?.();
     },
     onError: (error: any) => {
       toast.error(

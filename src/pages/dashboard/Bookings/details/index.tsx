@@ -9,6 +9,7 @@ import {
 import { BiDetail } from "react-icons/bi";
 import { FiDownloadCloud } from "react-icons/fi";
 import { RxExternalLink } from "react-icons/rx";
+import { Star } from "lucide-react";
 import { cn, formatDateTime, formatStatus } from "@/lib/utils";
 import { statusClasses } from "@/constants";
 import { useGetBookingsById } from "@/queries/user/useGetUserBookings";
@@ -17,7 +18,9 @@ import CurrencyFormatter from "@/components/CurrencyFormatter";
 import { toast } from "sonner";
 import { downloadBookingInvoicePdf } from "@/lib/pdf/bookingInvoice";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import openChatwootChat from "@/lib/openChatwootChat";
+import RatingModal from "@/pages/home/Track/Tracking/components/RatingModal";
 
 type BookingData = {
   id?: string;
@@ -34,6 +37,7 @@ type BookingData = {
   width?: string | number;
   height?: string | number;
   dimensionsUnit?: string;
+  hasRating?: boolean;
   [key: string]: unknown;
 };
 
@@ -50,6 +54,13 @@ export function BookingDetails({ bookingData }: BookingDetailsProps) {
   );
 
   const [isDownloading, setIsDownloading] = useState(false);
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
+  const [hasBeenRated, setHasBeenRated] = useState(false);
+  const queryClient = useQueryClient();
+
+  const isDelivered = bookingStatus === "DELIVERED";
+  const showRateButton = isDelivered && !bookingData.hasRating && !hasBeenRated;
+  const showRatedBadge = isDelivered && (bookingData.hasRating || hasBeenRated);
 
   const handleDownloadInvoice = async () => {
     setIsDownloading(true);
@@ -214,6 +225,27 @@ export function BookingDetails({ bookingData }: BookingDetailsProps) {
                   </span>
                 </p>
               </div>
+              {isDelivered && (
+                <div className="flex justify-center my-4">
+                  {showRateButton && (
+                    <button
+                      type="button"
+                      onClick={() => setRatingModalOpen(true)}
+                      className="flex items-center gap-2 font-medium text-sm bg-orange-50 text-orange-600 border border-orange-200 rounded-full px-5 py-2.5 hover:bg-orange-100 transition-colors"
+                    >
+                      <Star size={16} className="fill-orange-400 text-orange-400" />
+                      Rate your delivery
+                    </button>
+                  )}
+                  {showRatedBadge && (
+                    <p className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                      <Star size={16} className="fill-green-500 text-green-500" />
+                      You&apos;ve rated this delivery
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex md:flex-row flex-col justify-center gap-2 items-center mb-10">
                 <p className="font-medium text-brand">Need help?</p>
                 <button
@@ -228,6 +260,16 @@ export function BookingDetails({ bookingData }: BookingDetailsProps) {
           </>
         )}
       </DialogContent>
+
+      <RatingModal
+        open={ratingModalOpen}
+        onOpenRatingModal={setRatingModalOpen}
+        bookingId={bookingId}
+        onSuccess={() => {
+          setHasBeenRated(true);
+          queryClient.invalidateQueries({ queryKey: ["bookings"] });
+        }}
+      />
     </Dialog>
   );
 }
