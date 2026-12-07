@@ -5,8 +5,9 @@ import {
   getCompanyServices,
   getCompanyStats,
   getSingleCompany,
+  updateCompanyManualRating,
 } from "@/services/companies";
-import { useQuery, UseQueryOptions } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, UseQueryOptions } from "@tanstack/react-query";
 
 export const useGetCompanyServices = (id: string) => {
   const query = useQuery({
@@ -94,4 +95,15 @@ export const useGetCompanyRatingStats = (id: string) => {
     isError: query.isError,
     data: query.data,
   };
+};
+
+export const useUpdateCompanyManualRating = (companyId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ enabled, rating, ratingCount }: { enabled: boolean; rating?: number; ratingCount?: number }) =>
+      updateCompanyManualRating(companyId, enabled, rating, ratingCount),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["single_company", companyId] });
+    },
+  });
 };

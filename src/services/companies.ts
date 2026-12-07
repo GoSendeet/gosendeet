@@ -144,3 +144,20 @@ export const getCompanyRatingStats = async (id: string) => {
     throwApiError(error);
   }
 };
+
+export const updateCompanyManualRating = async (
+  id: string,
+  enabled: boolean,
+  rating?: number,
+  ratingCount?: number,
+) => {
+  try {
+    const params = new URLSearchParams({ enabled: String(enabled) });
+    if (rating !== undefined) params.set("rating", String(rating));
+    if (ratingCount !== undefined) params.set("ratingCount", String(ratingCount));
+    const res = await api.patch(`/companies/${id}/manual-rating?${params}`);
+    return res.data;
+  } catch (error: unknown) {
+    throwApiError(error);
+  }
+};
