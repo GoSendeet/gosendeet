@@ -26,6 +26,19 @@ function manualAddress(field: string, city: string, street: string) {
 
 describe("landing presentation preserves booking behavior", () => {
   beforeEach(() => {
+    cy.intercept({ hostname: "maps.googleapis.com", pathname: "/maps/api/js" }, {
+      headers: { "content-type": "application/javascript" },
+      body: `
+        class AutocompleteService {
+          getPlacePredictions({ input }, callback) {
+            callback([{ place_id: "test", description: "Match for " + input }], "OK");
+          }
+        }
+        window.google = { maps: { places: { AutocompleteService } } };
+        window.initMap();
+      `,
+    });
+
     // Radix can defer resize notifications while positioning nested select portals.
     // Keep every other application exception fatal.
     cy.on("uncaught:exception", error => {
@@ -42,6 +55,29 @@ describe("landing presentation preserves booking behavior", () => {
     cy.contains("Location permission was denied or unavailable.").should("be.visible");
     cy.contains("button", "Enter manually").should("be.visible");
 
+  });
+
+  it("shows suggestions on the first search and keeps full addresses searchable after Back", () => {
+    openHome();
+    const pickup = "#compare-pickup-location-input";
+    const destination = "#compare-destination-location-input";
+    const address = "12, Allen Avenue, Ikeja, Lagos State, Nigeria";
+    cy.get(pickup).type("Allen");
+    cy.contains("button", "Match for Allen").should("be.visible");
+    cy.get(pickup).clear().type(address, { delay: 0 });
+    cy.contains("button", `Match for ${address}`).should("be.visible");
+    cy.contains("button", "Enter manually").click({ scrollBehavior: false });
+    cy.get('input[placeholder="e.g. Admiralty Way"]').should("have.value", "Allen Avenue");
+    cy.get('input[placeholder="e.g. 34"]').should("have.value", "12");
+    cy.contains("button", /^Back$/).click({ scrollBehavior: false });
+    cy.contains("button", `Match for ${address}`).should("be.visible");
+    cy.get(pickup).clear().type("Opebi Road, Ikeja, Lagos State, Nigeria", { delay: 0 });
+    cy.contains("button", "Match for Opebi Road").should("be.visible");
+    cy.contains("button", "Enter manually").click({ scrollBehavior: false });
+    cy.get('input[placeholder="e.g. 34"]').should("have.value", "");
+    cy.get("body").type("{esc}");
+    cy.get(destination).type("Admiralty");
+    cy.contains("button", "Match for Admiralty").should("be.visible");
   });
 
   for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: "mobile", width: 390, height: 844 }]) {
@@ -159,7 +195,9 @@ describe("landing presentation preserves booking behavior", () => {
     let requests = 0;
     cy.intercept("POST", "**/quotes?direct=false*", req => {
       requests += 1;
-      req.reply({ data: [] });
+      req.reply({
+        data: [{ courier: { name: "Test Courier" }, price: 2500, nextDayDelivery: true }],
+      });
     }).as("addressQuotes");
     cy.get("#compare-pickup-location-input").clear().type("Different address");
     cy.get('body').type('{esc}');
@@ -172,9 +210,9 @@ describe("landing presentation preserves booking behavior", () => {
     cy.wait("@addressQuotes");
     cy.location("pathname").should("eq", "/cost-calculator");
     cy.then(() => expect(requests).to.equal(1));
-    cy.get('button').filter(':visible').contains(/^Next Day$/).click();
+    cy.contains(".quote-results-section button", /^Next Day$/).click({ scrollBehavior: "center" });
     cy.wait('@addressQuotes').its('request.url').should('include', 'hasNextDay=true');
-    cy.get('button').filter(':visible').contains(/^Next Day$/).click();
+    cy.contains(".quote-results-section button", /^Next Day$/).click({ scrollBehavior: "center" });
     cy.wait('@addressQuotes').its('request.url').should('not.include', 'hasNextDay');
     cy.then(() => expect(requests).to.equal(3));
   });

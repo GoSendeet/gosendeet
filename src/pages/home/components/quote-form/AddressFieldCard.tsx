@@ -85,6 +85,7 @@ export const AddressFieldCard = forwardRef<HTMLInputElement, AddressFieldCardPro
               ref={ref}
               id={id}
               type="text"
+              autoComplete="off"
               value={value}
               onFocus={onActivate}
               onChange={(event) => {

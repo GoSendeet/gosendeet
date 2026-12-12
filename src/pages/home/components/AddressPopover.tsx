@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PopoverContent } from "@/components/ui/popover";
 import {
@@ -52,6 +52,7 @@ export function AddressPopover({
   onSelect,
 }: AddressPopoverProps) {
   const [showManual, setShowManual] = useState(false);
+  const manualDraftQuery = useRef<string | null>(null);
   const [manualAddress, setManualAddress] = useState<ManualAddressData>({
     street: "",
     apartment: "",
@@ -59,9 +60,10 @@ export function AddressPopover({
     state: "",
   });
   const [isLocating, setIsLocating] = useState(false);
-  const [completedSearchQuery, setCompletedSearchQuery] = useState("");
+  const searchQuery = open ? query.trim() : "";
 
   const {
+    ready,
     suggestions: { loading: suggestionsLoading, status, data: suggestions },
     setValue: setPlacesValue,
     clearSuggestions,
@@ -73,36 +75,18 @@ export function AddressPopover({
   });
 
   useEffect(() => {
-    setPlacesValue(query);
-  }, [query, setPlacesValue]);
-
-  useEffect(() => {
+    setShowManual(false);
     if (!open) {
-      setShowManual(false);
+      manualDraftQuery.current = null;
       setManualAddress({ street: "", apartment: "", city: "", state: "" });
     }
-  }, [open]);
+  }, [open, query]);
 
   useEffect(() => {
-    const trimmedQuery = query.trim();
-    if (trimmedQuery.length < 2) {
-      setCompletedSearchQuery("");
-      return;
-    }
-
-    if (!suggestionsLoading && status) {
-      setCompletedSearchQuery(trimmedQuery);
-      return;
-    }
-
-    const fallbackTimer = window.setTimeout(() => {
-      if (!suggestionsLoading && suggestions.length === 0) {
-        setCompletedSearchQuery(trimmedQuery);
-      }
-    }, 550);
-
-    return () => window.clearTimeout(fallbackTimer);
-  }, [query, status, suggestions.length, suggestionsLoading]);
+    if (!ready) return;
+    clearSuggestions();
+    setPlacesValue(searchQuery);
+  }, [ready, searchQuery, clearSuggestions, setPlacesValue]);
 
   const cityOptions = useMemo(() => {
     const options = getCityOptions(manualAddress.state);
@@ -118,42 +102,20 @@ export function AddressPopover({
     return options;
   }, [manualAddress.city, manualAddress.state]);
 
-  const getManualAddressFromQuery = useCallback(() => {
-    const parsed = parseAddressFields(query);
-    const inferred = inferAllowedLocationFromText(query);
-
-    return {
-      street: parsed.street,
-      apartment: parsed.apartment,
-      city: parsed.city || inferred?.city || "",
-      state: parsed.state || inferred?.state || CITY_STATE_MAP[parsed.city] || "",
-    };
-  }, [query]);
-
-  const fillManualAddressFromQuery = () => {
-    const parsed = getManualAddressFromQuery();
-
-    setManualAddress((current) => ({
-      street: parsed.street || current.street,
-      apartment: parsed.apartment || current.apartment,
-      city: parsed.city || current.city,
-      state: parsed.state || current.state,
-    }));
-  };
-
-  useEffect(() => {
-    const parsed = getManualAddressFromQuery();
-    const hasCompleteManualAddress =
-      query.split(",").length >= 4 &&
-      Boolean(parsed.street.trim()) &&
-      Boolean(parsed.city.trim()) &&
-      Boolean(parsed.state.trim());
-
-    if (!open || showManual || !hasCompleteManualAddress) return;
-
-    setManualAddress(parsed);
+  const handleEnterManually = () => {
+    // Keep a draft across Back, but never carry its house number to another address.
+    if (manualDraftQuery.current !== query) {
+      const parsed = parseAddressFields(query);
+      const inferred = inferAllowedLocationFromText(query);
+      setManualAddress({
+        ...parsed,
+        city: parsed.city || inferred?.city || "",
+        state: parsed.state || inferred?.state || CITY_STATE_MAP[parsed.city] || "",
+      });
+      manualDraftQuery.current = query;
+    }
     setShowManual(true);
-  }, [getManualAddressFromQuery, open, query, showManual]);
+  };
 
   const handleSelectLocation = async (
     placeId: string,
@@ -349,9 +311,8 @@ export function AddressPopover({
   const hasManualLocationSelected =
     Boolean(manualAddress.state.trim()) && Boolean(manualAddress.city.trim());
 
-  const trimmedQuery = query.trim();
-  const hasNoSuggestions = trimmedQuery.length >= 2 &&
-    completedSearchQuery === trimmedQuery && !suggestionsLoading && suggestions.length === 0;
+  const isSearching = searchQuery.length >= 2 && (suggestionsLoading || !status);
+  const hasNoSuggestions = searchQuery.length >= 2 && status === "ZERO_RESULTS";
 
   return (
     <PopoverContent
@@ -371,7 +332,7 @@ export function AddressPopover({
         {!showManual && (
           <div className="space-y-2">
 
-            {status === "OK" && suggestions.length > 0 && (
+            {searchQuery && status === "OK" && suggestions.length > 0 && (
               <div className="max-h-[240px] overflow-y-auto rounded-xl border border-gray-100">
                 {suggestions.map(({ place_id, description }) => (
                   <button
@@ -389,7 +350,7 @@ export function AddressPopover({
               </div>
             )}
 
-            {suggestionsLoading && trimmedQuery.length >= 2 && (
+            {isSearching && (
               <p className="rounded-xl bg-gray-50 px-3 py-3 text-xs text-[#64748B]">
                 Searching for matching addresses...
               </p>
@@ -412,10 +373,7 @@ export function AddressPopover({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setShowManual(true);
-                  fillManualAddressFromQuery();
-                }}
+                onClick={handleEnterManually}
                 className="inline-flex items-center gap-2 py-2 whitespace-nowrap leading-4 text-xs font-medium text-brand hover:underline underline-offset-4"
               >
                 <FiEdit3 className="h-4 w-4 shrink-0" />
@@ -558,12 +516,7 @@ export function AddressPopover({
                 variant="outline"
                 size="custom"
                 className="flex-1 py-2 text-xs"
-                onClick={() => {
-                  setManualAddress({ street: "", apartment: "", city: "", state: "" });
-                  setShowManual(false);
-                  onQueryChange("");
-                  onOpenChange(false);
-                }}
+                onClick={() => setShowManual(false)}
               >
                 Back
               </Button>
