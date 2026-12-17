@@ -336,13 +336,47 @@ describe("franchise routing administration", { defaultCommandTimeout: 15000 }, (
       }));
       cy.intercept("PUT", `${API}/admin/companies/${SWIFT}/franchise-status`, (req) => {
         expect(req.body).to.deep.equal({ franchise: true, accountEmail: "x@example.com" });
-        req.reply({ statusCode: 422, body: { success: false, message: "No franchise account uses that email address", data: null } });
+        req.reply({ statusCode: 422, body: { success: false, message: "That email belongs to an account that is not a franchise account", data: null } });
       }).as("status");
       openCompany();
       cy.get("#routingCapacity").should("not.exist");
       cy.get("#franchise-login").type("x@example.com");
       cy.contains("button", "Mark as franchise").click();
-      cy.contains("No franchise account uses that email address").should("be.visible");
+      cy.contains("That email belongs to an account that is not a franchise account").should("be.visible");
+      cy.get('[role="dialog"]').should("not.exist");
+    });
+
+    it("creates a login, reports a failed invitation and sends it again", () => {
+      let created = false;
+      let mailWorks = false;
+      cy.intercept("GET", `${API}/admin/companies/${SWIFT}/routing-overview`, (req) =>
+        req.reply(ok({ ...franchise, loginEmail: created ? "new@example.com" : null, loginPending: created })),
+      );
+      cy.intercept("POST", `${API}/admin/companies/${SWIFT}/franchise-invitation`, (req) =>
+        req.reply(mailWorks ? ok(null) : { statusCode: 502, body: { success: false, message: "x", data: null } }),
+      );
+      cy.intercept("PUT", `${API}/admin/companies/${SWIFT}/franchise-status`, (req) => {
+        if (req.body.createAccount) {
+          expect(req.body).to.deep.equal({ franchise: true, accountEmail: "new@example.com", createAccount: true });
+          created = true;
+          req.reply(ok({ ...franchise, loginEmail: "new@example.com", loginPending: true }));
+        } else {
+          req.reply({ statusCode: 422, body: { success: false, message: "No account uses that email address yet", data: "LOGIN_ACCOUNT_NOT_FOUND" } });
+        }
+      }).as("status");
+      openCompany();
+      cy.get("#franchise-login").type("new@example.com");
+      cy.contains("button", "Link login").click();
+      cy.get('[role="dialog"]').should("contain.text", "new@example.com").and("contain.text", "set a password");
+      cy.get("@status.all").should("have.length", 1);
+      cy.get('[role="dialog"]').contains("button", "Create login").click();
+      cy.contains("The login was created, but the invitation email could not be sent").should("be.visible");
+      cy.get('[role="dialog"]').should("not.exist");
+      cy.contains("Hasn't signed in yet").should("be.visible").then(() => {
+        mailWorks = true;
+      });
+      cy.contains("button", "Resend invitation").click();
+      cy.contains("Invitation sent to new@example.com").should("be.visible");
     });
 
     it("explains capacity in tasks and shows the backend's usage", () => {

@@ -20,6 +20,7 @@ import {
   processWaitingBookings,
   updateCompanyRoutingSettings,
   updateExternalProvider,
+  sendFranchiseInvitation,
   updateFranchiseStatus,
   type CompanyRoutingSettings,
   type ExternalProvider,
@@ -154,6 +155,9 @@ export const useUpdateFranchiseStatus = (companyId: string) => {
     },
   });
 };
+
+export const useSendFranchiseInvitation = (companyId: string) =>
+  useMutation({ mutationFn: () => sendFranchiseInvitation(companyId) });
 
 export const useUpdateExternalProvider = (companyId: string) => {
   const queryClient = useQueryClient();

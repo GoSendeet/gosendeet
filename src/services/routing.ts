@@ -122,6 +122,7 @@ export type FranchiseRouting = {
   externalProvider: ExternalProvider | null;
   selfRegistered: boolean;
   loginEmail: string | null;
+  loginPending: boolean;
   available: boolean;
   lastActiveAt: string | null;
   autoRoutingEnabled: boolean;
@@ -300,13 +301,29 @@ export const updateCompanyRoutingSettings = (
     "Unable to save the routing settings",
   );
 
+/** The backend's code for an email that no account uses yet. */
+export const isLoginAccountNotFound = (error: unknown) =>
+  (error as { data?: unknown } | null)?.data === "LOGIN_ACCOUNT_NOT_FOUND";
+
 export const updateFranchiseStatus = (
   companyId: string,
-  data: { franchise: boolean; accountEmail?: string; replaceAccount?: boolean },
+  data: {
+    franchise: boolean;
+    accountEmail?: string;
+    replaceAccount?: boolean;
+    createAccount?: boolean;
+  },
 ) =>
   request<FranchiseRouting>(
     () => api.put(`/admin/companies/${companyId}/franchise-status`, data),
     "Unable to update the franchise status",
+  );
+
+/** Emails a new franchise login a link to set its password. */
+export const sendFranchiseInvitation = (companyId: string) =>
+  request<null>(
+    () => api.post(`/admin/companies/${companyId}/franchise-invitation`),
+    "The invitation email could not be sent. Try again in a moment.",
   );
 
 /** A null provider disconnects the company. */

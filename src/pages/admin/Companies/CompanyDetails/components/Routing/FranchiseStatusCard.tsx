@@ -5,28 +5,54 @@ import ConfirmDialog from "@/components/modals/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getErrorMessage } from "@/lib/utils";
-import { useUpdateFranchiseStatus } from "@/queries/admin/useRouting";
-import type { FranchiseRouting } from "@/services/routing";
+import { useSendFranchiseInvitation, useUpdateFranchiseStatus } from "@/queries/admin/useRouting";
+import { isLoginAccountNotFound, type FranchiseRouting } from "@/services/routing";
 
 const FranchiseStatusCard = ({ company }: { company: FranchiseRouting }) => {
   const [email, setEmail] = useState("");
   const [editingLogin, setEditingLogin] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const { mutate, isPending, error, reset } = useUpdateFranchiseStatus(company.companyId);
+
+  const invitation = useSendFranchiseInvitation(company.companyId);
+
+  const invite = (address: string, created = false) =>
+    invitation.mutate(undefined, {
+      onSuccess: () =>
+        toast.success(`${created ? "Login created and invitation" : "Invitation"} sent to ${address}`),
+      onError: (failure) =>
+        toast.error(
+          created
+            ? "The login was created, but the invitation email could not be sent. Use Resend invitation to try again."
+            : getErrorMessage(failure),
+        ),
+    });
 
   const ownsLogin = company.selfRegistered && Boolean(company.loginEmail);
   const showEmailField = !company.franchise || !company.loginEmail || editingLogin;
   const emailRequired = company.franchise;
 
-  const save = (replaceAccount?: boolean) =>
+  const save = (replaceAccount?: boolean, createAccount?: boolean) =>
     mutate(
-      { franchise: true, accountEmail: email.trim() || undefined, replaceAccount },
+      { franchise: true, accountEmail: email.trim() || undefined, replaceAccount, createAccount },
       {
+        onError: (failure) => {
+          if (!isLoginAccountNotFound(failure)) return;
+          reset();
+          setReplaceOpen(false);
+          setCreateOpen(true);
+        },
         onSuccess: () => {
           setReplaceOpen(false);
+          setCreateOpen(false);
           setEmail("");
           setEditingLogin(false);
+          if (createAccount) {
+            invite(email.trim(), true);
+            return;
+          }
           toast.success(
             company.franchise ? "Franchise login linked" : `${company.companyName} is now a franchise`,
           );
@@ -107,6 +133,21 @@ const FranchiseStatusCard = ({ company }: { company: FranchiseRouting }) => {
               Change login
             </Button>
           )}
+          {company.loginPending && (
+            <>
+              <span className="text-neutral600">Hasn't signed in yet.</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={invitation.isPending}
+                loading={invitation.isPending}
+                onClick={() => invite(company.loginEmail!)}
+              >
+                Resend invitation
+              </Button>
+            </>
+          )}
         </div>
       )}
 
@@ -118,8 +159,8 @@ const FranchiseStatusCard = ({ company }: { company: FranchiseRouting }) => {
                 Franchise login email{!emailRequired && " (optional)"}
               </label>
               <p id="franchise-login-hint" className="text-xs text-neutral600">
-                The email of a verified partner account that has already signed up and does not run
-                another company. Automatic offers need a login so the franchise can accept them. Without one, you can still assign bookings
+                The email the franchise will sign in with. If no account uses it yet, you can create
+                one. Automatic offers need a login so the franchise can accept them. Without one, you can still assign bookings
                 manually.
               </p>
               <Input
@@ -132,7 +173,7 @@ const FranchiseStatusCard = ({ company }: { company: FranchiseRouting }) => {
               />
             </div>
           )}
-          {errorText && !confirmOpen && !replaceOpen && (
+          {errorText && !confirmOpen && !replaceOpen && !createOpen && (
             <p role="alert" className="text-sm text-red-600">
               {errorText}
             </p>
@@ -191,6 +232,28 @@ const FranchiseStatusCard = ({ company }: { company: FranchiseRouting }) => {
         </p>
         <p>
           <span className="break-all font-medium">{email.trim()}</span> will take over.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={createOpen}
+        onOpenChange={(open) => {
+          reset();
+          setCreateOpen(open);
+        }}
+        title={`Create a login for ${company.companyName}?`}
+        confirmLabel="Create login"
+        isPending={isPending}
+        error={errorText}
+        onConfirm={() => save(Boolean(company.franchise && company.loginEmail) || undefined, true)}
+      >
+        <p>
+          No account uses <span className="break-all font-medium">{email.trim()}</span> yet. We'll
+          create one and email a link to set a password.
+        </p>
+        <p>
+          Check the address carefully. Whoever receives that email will be able to run this
+          franchise.
         </p>
       </ConfirmDialog>
     </section>
