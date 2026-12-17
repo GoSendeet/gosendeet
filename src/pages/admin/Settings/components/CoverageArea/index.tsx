@@ -14,6 +14,7 @@ import DeleteModal from "@/components/modals/DeleteModal";
 import { usePaginationSync } from "@/hooks/usePaginationSync";
 import { PaginationComponent } from "@/components/Pagination";
 import MobileCard from "@/components/MobileCard";
+import { areaLabel } from "@/lib/routing";
 
 const CoverageArea = () => {
   const [lastPage, setLastPage] = useState(1);
@@ -117,7 +118,7 @@ const CoverageArea = () => {
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <p className="font-medium text-brand">Name</p>
-                    <p className="truncate">{item?.name}</p>
+                    <p className="truncate">{areaLabel(item)}</p>
                   </div>
                   <div>
                     <p className="font-medium text-brand">Code</p>
@@ -146,7 +147,7 @@ const CoverageArea = () => {
                     } hover:bg-brand-light`}
                   >
                     <div className="flex flex-1">
-                      <p>{item?.name}</p>
+                      <p>{areaLabel(item)}</p>
                       <span className="mx-2">-</span>
                       <p>{item?.code}</p>
                     </div>

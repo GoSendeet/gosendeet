@@ -13,6 +13,7 @@ import {
   useGetSingleCompany,
 } from "@/queries/admin/useGetAdminCompanies";
 import Routes from "./components/Routes";
+import Routing from "./components/Routing";
 import { Spinner } from "@/components/Spinner";
 import { BiEditAlt } from "react-icons/bi";
 import UpdateCompanyStatusModal from "../modals/UpdateCompanyStatusModal";
@@ -38,6 +39,7 @@ const CompanyDetails = () => {
     { key: "orders", label: "Orders" },
     { key: "rating", label: "Ratings" },
     { key: "routes", label: "Routes" },
+    { key: "routing", label: "Routing" },
   ];
 
   const updateUnderline = (index: number) => {
@@ -166,6 +168,7 @@ const CompanyDetails = () => {
                   companyServices={companyServices}
                 />
               )}
+              {activeTab === "routing" && <Routing companyId={companyId} />}
             </div>
           </div>
         </div>

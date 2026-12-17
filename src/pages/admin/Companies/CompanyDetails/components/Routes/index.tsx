@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import MobileCard from "@/components/MobileCard";
+import { routeLabel } from "@/lib/routing";
 
 const Routes = ({
   companyId,
@@ -118,7 +119,7 @@ const Routes = ({
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-medium text-brand text-sm">Route</span>
                   <span className="truncate ml-2 text-sm">
-                    {item?.crossAreaRoute ? `${item.crossAreaRoute.areaA} - ${item.crossAreaRoute.areaB}` : "-"}
+                    {routeLabel(item?.crossAreaRoute)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center mb-2">
@@ -165,9 +166,7 @@ const Routes = ({
                   } hover:bg-brand-light`}
                 >
                   <div className="flex-[2]">
-                    {item?.crossAreaRoute
-                      ? `${item.crossAreaRoute.areaA} - ${item.crossAreaRoute.areaB}`
-                      : "-"}
+                    {routeLabel(item?.crossAreaRoute)}
                   </div>
                   <div className="flex-1">₦ {item?.basePrice ?? "-"}</div>
                   <div className="flex-1">₦ {item?.costPerKg ?? "-"}</div>
@@ -229,9 +228,7 @@ const Routes = ({
           open={true}
           onOpenChange={(open) => { if (!open) setSelectedDeleteIndex(null); }}
           title="Delete route config"
-          data={items[selectedDeleteIndex]?.crossAreaRoute
-            ? `${items[selectedDeleteIndex].crossAreaRoute.areaA} - ${items[selectedDeleteIndex].crossAreaRoute.areaB}`
-            : ""}
+          data={routeLabel(items[selectedDeleteIndex]?.crossAreaRoute)}
           id={items[selectedDeleteIndex]?.id ?? ""}
           handleDelete={() => deleteService(items[selectedDeleteIndex]?.id ?? "")}
           loading={pendingDeleteService}

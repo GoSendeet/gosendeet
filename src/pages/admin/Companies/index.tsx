@@ -25,6 +25,9 @@ import {
   useGetCompanyStats,
 } from "@/queries/admin/useGetAdminCompanies";
 
+import { ViewSwitch } from "@/pages/admin/components/routing/ViewSwitch";
+
+import FranchiseRoutingList from "./components/FranchiseRoutingList";
 import { UpdateCompanyModal } from "./modals/UpdateCompanyModal";
 import UpdateCompanyStatusModal from "./modals/UpdateCompanyStatusModal";
 
@@ -37,7 +40,7 @@ const STATUS_BY_KEY: Record<CompanyStatusKey, string> = {
   Archived: "archived",
 };
 
-const Companies = () => {
+const CompanyList = () => {
   const [activeStatusTab, setActiveStatusTab] =
     useState<CompanyStatusKey>("All");
   const [companyStatus, setCompanyStatus] = useState("");
@@ -197,15 +200,6 @@ const Companies = () => {
 
   return (
     <div>
-      <div className="mb-4">
-        <h2 className="mb-2 font-inter text-[20px] font-semibold text-brand">
-          Companies
-        </h2>
-        <p className="text-sm text-neutral600">
-          This contains all partnered companies
-        </p>
-      </div>
-
       <StatusSummaryCards
         items={statusCards}
         activeKey={activeStatusTab}
@@ -277,6 +271,42 @@ const Companies = () => {
         companyId={companyId}
         companyStatus={singleCompanyStatus}
       />
+    </div>
+  );
+};
+
+type View = "companies" | "routing";
+
+const VIEWS: { key: View; label: string }[] = [
+  { key: "companies", label: "All companies" },
+  { key: "routing", label: "Franchise routing" },
+];
+
+const Companies = () => {
+  const [view, setView] = useState<View>(() =>
+    sessionStorage.getItem("companiesView") === "routing" ? "routing" : "companies",
+  );
+
+  return (
+    <div>
+      <div className="mb-4">
+        <h2 className="mb-2 font-inter text-[20px] font-semibold text-brand">
+          Companies
+        </h2>
+        <p className="text-sm text-neutral600">
+          This contains all partnered companies
+        </p>
+      </div>
+      <ViewSwitch
+        label="Companies view"
+        options={VIEWS}
+        value={view}
+        onChange={(next) => {
+          sessionStorage.setItem("companiesView", next);
+          setView(next);
+        }}
+      />
+      {view === "routing" ? <FranchiseRoutingList /> : <CompanyList />}
     </div>
   );
 };

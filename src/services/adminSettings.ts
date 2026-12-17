@@ -411,6 +411,7 @@ export const deletePromoCode = async (id: string) => {
 
 
 export type RoutingConfigData = {
+  globalEnabled: boolean;
   offerTimeoutSeconds: number;
   maxAttempts: number;
   heartbeatTimeoutMinutes: number;
@@ -426,7 +427,7 @@ export const getRoutingConfig = async (): Promise<RoutingConfigData> => {
     const res = await api.get(`/admin/routing-config`);
     return res.data?.data ?? res.data;
   } catch (error: unknown) {
-    return throwApiError(error) as never;
+    return throwApiError(error, "Unable to load the routing settings") as never;
   }
 };
 
@@ -435,6 +436,6 @@ export const updateRoutingConfig = async (data: Partial<RoutingConfigData>): Pro
     const res = await api.put(`/admin/routing-config`, data);
     return res.data?.data ?? res.data;
   } catch (error: unknown) {
-    return throwApiError(error) as never;
+    return throwApiError(error, "Unable to save the routing settings") as never;
   }
 };

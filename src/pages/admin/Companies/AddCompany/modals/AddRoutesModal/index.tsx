@@ -1,3 +1,4 @@
+import { routeLabel } from "@/lib/routing";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,7 +96,7 @@ export function AddRoutesModal({
   })) ?? [];
 
   const routeOptions = cross_area_routes?.data?.map((item: any) => ({
-    label: item.areaA + " - " + item.areaB,
+    label: routeLabel(item),
     value: item.id,
   })) ?? [];
 
