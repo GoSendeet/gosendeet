@@ -45,11 +45,11 @@ No instances of XSS vectors (`dangerouslySetInnerHTML`, `innerHTML`, `eval`), un
 The `.env` file was committed to the git repository at least once before being removed. The following values are readable by anyone with `git clone` access to the repository:
 
 ```
-VITE_GOOGLE_MAPS_KEY=AIzaSyAeOoOlja0aMdSWuXyj-hItWj-YbA0AcOU  (old key — possibly still active)
-VITE_SECRET_KEY=rLHwtS9)^X-aN1|G+S<,5[J9]Z48BRxa             (still in current .env)
+VITE_GOOGLE_MAPS_KEY=<REDACTED_GOOGLE_MAPS_KEY_OLD>  (old key — possibly still active)
+VITE_SECRET_KEY=<REDACTED_VITE_SECRET_KEY>             (still in current .env)
 ```
 
-The current `.env` uses a different Google Maps key (`AIzaSyAIn1mUm7WyBcBX4OdomfkRjubSE28carI`), suggesting the Maps key was rotated — but the **`VITE_SECRET_KEY` was not rotated** and its value remains identical between the leaked commit and the current file.
+The current `.env` uses a different Google Maps key (`<REDACTED_GOOGLE_MAPS_KEY_CURRENT>`), suggesting the Maps key was rotated — but the **`VITE_SECRET_KEY` was not rotated** and its value remains identical between the leaked commit and the current file.
 
 Additionally, `VITE_SECRET_KEY` is a `VITE_`-prefixed variable, meaning it is **compiled into the client JavaScript bundle** and visible to any browser user — it is not secret regardless of history.
 
@@ -61,7 +61,7 @@ Additionally, `VITE_SECRET_KEY` is a `VITE_`-prefixed variable, meaning it is **
 
 **Required Actions (in order):**
 
-1. **Immediately revoke the old Google Maps key** (`AIzaSyAeOoOlja0aMdSWuXyj-hItWj-YbA0AcOU`) in Google Cloud Console → APIs & Services → Credentials.
+1. **Immediately revoke the old Google Maps key** (`<REDACTED_GOOGLE_MAPS_KEY_OLD>`) in Google Cloud Console → APIs & Services → Credentials.
 2. **Rotate `VITE_SECRET_KEY`** — generate a new random value and update it in all environments (production, staging, CI). If this value is used on the backend, coordinate the rotation.
 3. **Purge `.env` from git history** using `git filter-repo` (preferred) or BFG Repo Cleaner:
    ```bash
@@ -90,7 +90,7 @@ Additionally, `VITE_SECRET_KEY` is a `VITE_`-prefixed variable, meaning it is **
 
 **Description:**
 
-The Google Maps API key (`AIzaSyAIn1mUm7WyBcBX4OdomfkRjubSE28carI`) is embedded in the compiled JavaScript bundle via `import.meta.env.VITE_GOOGLE_MAPS_KEY`. This is expected and necessary for a client-side Maps integration — however, the key **must** be restricted to only accept requests originating from the GoSendeet domains. Without this restriction, anyone who reads the bundle source can extract the key and use it to make Maps API calls billed to the GoSendeet account.
+The Google Maps API key (`<REDACTED_GOOGLE_MAPS_KEY_CURRENT>`) is embedded in the compiled JavaScript bundle via `import.meta.env.VITE_GOOGLE_MAPS_KEY`. This is expected and necessary for a client-side Maps integration — however, the key **must** be restricted to only accept requests originating from the GoSendeet domains. Without this restriction, anyone who reads the bundle source can extract the key and use it to make Maps API calls billed to the GoSendeet account.
 
 **Impact:**
 
