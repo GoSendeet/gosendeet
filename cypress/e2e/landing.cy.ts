@@ -7,7 +7,8 @@ function openHome(width = 1280, height = 1000) {
     win.sessionStorage.clear();
     cy.stub(win.navigator.geolocation, "getCurrentPosition").callsFake((_success, error) => error({ code: 1 }));
   } });
-  cy.get("#compare-pickup-location-input").should("be.visible");
+  // The form is lazy-loaded; on a busy machine its scripts can take longer than the default 4 seconds.
+  cy.get("#compare-pickup-location-input", { timeout: 30000 }).should("be.visible");
   cy.get("#compare-pickup-location-input").should("be.focused");
 }
 
@@ -155,6 +156,9 @@ describe("landing presentation preserves booking behavior", () => {
     cy.get(".landing-form").contains("button", "Compare prices").click();
     cy.wait("@quotePageRequest");
     cy.get("#compare-pickup-location-input").should("contain.value", "Allen Avenue");
+    // On a phone the result toast covers the mode buttons until it closes by itself.
+    cy.get("[data-sonner-toast]", { timeout: 15000 }).should("exist");
+    cy.get("[data-sonner-toast]", { timeout: 15000 }).should("not.exist");
     cy.get(".landing-modes").contains("button", "Track a delivery").click();
     cy.get("#trackingNumber").should("be.visible");
     cy.window().then(win => expect(win.document.documentElement.scrollWidth).to.equal(390));

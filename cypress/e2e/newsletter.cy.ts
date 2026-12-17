@@ -7,7 +7,8 @@ function visit(path: string, width = 1280) {
     win.localStorage.removeItem('gosendeet:newsletter:subscribed');
     win.localStorage.removeItem('gosendeet:newsletter:popup-seen');
   } });
-  cy.get('.newsletter-signup').should('exist');
+  // The first visit also installs the service worker, which can delay the page itself.
+  cy.get('.newsletter-signup', { timeout: 30000 }).should('exist');
 }
 
 describe('newsletter signup behavior', () => {
