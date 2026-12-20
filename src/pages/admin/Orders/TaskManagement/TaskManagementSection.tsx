@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTasksByBooking } from "@/queries/tasks/useTasks";
+import { liveRefreshUnless } from "@/queries/liveRefresh";
 import { TaskDto, assignTasks, deleteTask } from "@/services/tasks";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
@@ -66,8 +67,10 @@ const TaskManagementSection = ({
   const [previewDisabledPopoverOpen, setPreviewDisabledPopoverOpen] = useState(false);
   const [activePopoverId, setActivePopoverId] = useState<string | null>(null);
 
+  // Franchises start and complete tasks from their own app; checking pauses while a task dialog is open.
   const { data, isLoading, isError, refetch } = useTasksByBooking(bookingId, {
     enabled: !!bookingId,
+    ...liveRefreshUnless(isCreateOpen || editingTask !== null || assignOpen || previewOpen),
   });
   const tasks = useMemo<TaskDto[]>(() => {
     if (!data) return [];

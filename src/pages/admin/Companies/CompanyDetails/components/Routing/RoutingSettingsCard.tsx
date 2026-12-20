@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
   franchiseSettingsSchema,
+  MAX_SERVICE_RADIUS_KM,
   pickDirty,
   type FranchiseSettingsForm,
 } from "@/lib/routing";
@@ -16,8 +17,18 @@ import { getErrorMessage } from "@/lib/utils";
 import { useUpdateCompanyRouting } from "@/queries/admin/useRouting";
 import type { FranchiseRouting } from "@/services/routing";
 
+const fieldErrorFrom = (error: unknown, field: string): string | undefined => {
+  if (typeof error !== "object" || error === null) return undefined;
+  const value = (error as Record<string, unknown>)[field];
+  return typeof value === "string" && value.trim() ? value : undefined;
+};
+
+const SETTINGS_FIELDS = ["routingCapacity", "serviceRadiusKm", "maxPackageWeightKg"] as const;
+
+/** Every franchise has a radius; 30 km only fills the field if the backend ever sends none. */
 const toForm = (company: FranchiseRouting): FranchiseSettingsForm => ({
   routingCapacity: company.routingCapacity,
+  serviceRadiusKm: company.serviceRadiusKm ?? 30,
   maxPackageWeightKg: company.maxPackageWeightKg,
 });
 
@@ -29,6 +40,7 @@ const RoutingSettingsCard = ({ company }: { company: FranchiseRouting }) => {
     register,
     handleSubmit,
     reset,
+    setError,
     watch,
     formState: { errors, dirtyFields, isDirty },
   } = useForm<FranchiseSettingsForm>({
@@ -36,10 +48,10 @@ const RoutingSettingsCard = ({ company }: { company: FranchiseRouting }) => {
     defaultValues: toForm(company),
   });
 
-  const { routingCapacity, maxPackageWeightKg } = toForm(company);
+  const { routingCapacity, serviceRadiusKm, maxPackageWeightKg } = toForm(company);
   useEffect(() => {
-    reset({ routingCapacity, maxPackageWeightKg }, { keepDirtyValues: true });
-  }, [routingCapacity, maxPackageWeightKg, reset]);
+    reset({ routingCapacity, serviceRadiusKm, maxPackageWeightKg }, { keepDirtyValues: true });
+  }, [routingCapacity, serviceRadiusKm, maxPackageWeightKg, reset]);
 
   const saveEnabled = (autoRoutingEnabled: boolean) =>
     toggle.mutate(
@@ -62,11 +74,20 @@ const RoutingSettingsCard = ({ company }: { company: FranchiseRouting }) => {
       onSuccess: (saved) => {
         reset({
           routingCapacity: saved.routingCapacity,
+          serviceRadiusKm: saved.serviceRadiusKm ?? 30,
           maxPackageWeightKg: saved.maxPackageWeightKg,
         });
         toast.success("Routing limits saved");
       },
-      onError: (error) => toast.error(getErrorMessage(error)),
+      onError: (error) => {
+        // The backend names each field it rejected, e.g. { routingCapacity: "..." }.
+        const fieldErrors = SETTINGS_FIELDS.flatMap((field) => {
+          const message = fieldErrorFrom(error, field);
+          if (message) setError(field, { message });
+          return message ? [message] : [];
+        });
+        toast.error(fieldErrors[0] ?? getErrorMessage(error));
+      },
     });
 
   return (
@@ -95,7 +116,7 @@ const RoutingSettingsCard = ({ company }: { company: FranchiseRouting }) => {
       </div>
 
       <form onSubmit={handleSubmit(saveLimits)} noValidate className="mt-6 space-y-5">
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="routingCapacity" className="text-sm font-medium text-neutral800">
               Capacity (active tasks)
@@ -123,6 +144,31 @@ const RoutingSettingsCard = ({ company }: { company: FranchiseRouting }) => {
                 With a capacity of 0, this franchise gets no automatic offers.
               </p>
             )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="serviceRadiusKm" className="text-sm font-medium text-neutral800">
+              Service Radius (km)
+            </label>
+            <p id="serviceRadiusKm-hint" className="text-xs text-neutral600">
+              Measured in a straight line (not by road) from this franchise's branch address to
+              the customer's pickup. Bookings with a pickup further away are not offered to this franchise.
+              Whole km, 1 to {MAX_SERVICE_RADIUS_KM}.
+            </p>
+            <Input
+              id="serviceRadiusKm"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_SERVICE_RADIUS_KM}
+              step={1}
+              className="mt-auto"
+              aria-invalid={Boolean(errors.serviceRadiusKm)}
+              aria-describedby="serviceRadiusKm-hint serviceRadiusKm-error"
+              {...register("serviceRadiusKm", { valueAsNumber: true })}
+            />
+            <p id="serviceRadiusKm-error" role="alert" className="text-xs text-red-600">
+              {errors.serviceRadiusKm?.message}
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="maxPackageWeightKg" className="text-sm font-medium text-neutral800">

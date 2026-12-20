@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { automaticOfferStatus } from "@/lib/routing";
+import { automaticOfferStatus, branchLocation } from "@/lib/routing";
 import { formatStatus } from "@/lib/utils";
 import {
   AdminDataTable,
@@ -105,6 +105,19 @@ const FranchiseRoutingList = () => {
           {f.maxPackageWeightKg === null ? "Not set" : `${f.maxPackageWeightKg} kg`}
         </p>
       ),
+    },
+    {
+      key: "area",
+      header: "Service area",
+      render: (f) => {
+        const location = branchLocation(f.branchLocation);
+        return (
+          <>
+            <p className="text-sm">{f.serviceRadiusKm === null ? "No radius" : `${f.serviceRadiusKm} km`}</p>
+            <p className="text-xs text-neutral600">Branch: {location.label.toLowerCase()}</p>
+          </>
+        );
+      },
     },
     {
       key: "eligibility",

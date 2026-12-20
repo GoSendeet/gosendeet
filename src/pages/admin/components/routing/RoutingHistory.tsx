@@ -185,6 +185,7 @@ export const RoutingHistory = ({
           columns={columns}
           getRowKey={(log) => log.id}
           isLoading={isPending}
+          scroll={{ maxHeightClassName: "max-h-[480px]", label: "Routing history entries" }}
           emptyMessage={
             hasFilters ? "No changes match these filters." : "No routing changes have been made yet."
           }

@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { exclusionReason } from "@/lib/routing";
+import { exclusionReason, pickupDistanceLabel } from "@/lib/routing";
 import { cn, getErrorMessage } from "@/lib/utils";
 import { LoadError } from "@/pages/admin/components/routing/LoadError";
 import { SearchBox } from "@/pages/admin/components/routing/SearchBox";
@@ -53,6 +53,8 @@ const FranchiseOption = ({
       <span className="block text-xs text-neutral600">
         {franchise.available ? "Available" : "Unavailable"} · {franchise.capacityUsed} of{" "}
         {franchise.routingCapacity} tasks used
+        {franchise.distanceKm !== null &&
+          ` · ${pickupDistanceLabel(franchise.distanceKm)} (radius ${franchise.serviceRadiusKm ?? "-"} km)`}
       </span>
     </span>
     <StatusBadge

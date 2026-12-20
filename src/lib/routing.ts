@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type {
   AuditChange,
+  BranchLocation,
   ExclusionReason,
   FallbackReason,
   FranchiseRouting,
@@ -82,20 +83,81 @@ export const FALLBACK_REASONS: Record<FallbackReason, string> = {
   NO_ELIGIBLE_FRANCHISE: "No franchise was eligible for this booking.",
   MAX_ATTEMPTS_REACHED: "The maximum number of franchises were tried and none accepted.",
   GLOBALLY_DISABLED: "Automatic routing was paused before a franchise accepted.",
+  PICKUP_NOT_LOCATED:
+    "The pickup address could not be found on the map, so no franchise's service radius could be checked.",
 };
 
 export const EXCLUSION_REASONS: Record<ExclusionReason, string> = {
+  NOT_A_FRANCHISE: "Not a franchise",
+  EXTERNAL_PROVIDER: "Connected to an external courier",
   NOT_PUBLISHED: "Company is not published",
   ROUTING_DISABLED: "Auto-routing is off for this franchise",
   UNAVAILABLE: "Franchise has set itself as unavailable",
   NO_FRANCHISE_LOGIN: "No franchise login is linked",
+  PARTNER_ACCOUNT_UNVERIFIED: "Franchise login is not verified",
+  PARTNER_ACCOUNT_INACTIVE: "Franchise login is not active",
   ALREADY_RESPONDED: "Already declined or missed this booking",
   STALE_HEARTBEAT: "Franchise has not been online recently",
   ZERO_CAPACITY: "Capacity is set to 0",
   AT_CAPACITY: "Capacity reached",
+  BRANCH_ADDRESS_MISSING: "No branch address",
+  BRANCH_ADDRESS_UNGEOCODABLE: "Branch address could not be located",
+  BRANCH_LOCATION_PENDING: "Branch address not checked yet",
+  SERVICE_RADIUS_NOT_SET: "No service radius set",
   OVERWEIGHT: "Package is over this franchise's weight limit",
-  ROUTE_NOT_COVERED: "Does not cover this route",
+  PICKUP_LOCATION_UNGEOCODABLE: "Pickup address could not be located",
+  OUTSIDE_SERVICE_RADIUS: "Pickup is outside its service radius",
 };
+
+/** What an admin sees, and needs to do, for each state of a franchise's branch location. */
+export const BRANCH_LOCATIONS: Record<BranchLocation, Label & { message: string }> = {
+  LOCATED: {
+    label: "Located",
+    className: GREEN,
+    message:
+      "The branch address was found on the map. Approximate straight-line distances to pickups are measured from it.",
+  },
+  ADDRESS_MISSING: {
+    label: "No address",
+    className: RED,
+    message:
+      "Add a Branch Address in the Cover Sheet tab before this franchise can receive automatic bookings.",
+  },
+  NOT_FOUND: {
+    label: "Could not be located",
+    className: RED,
+    message:
+      "Branch address could not be located. Update the address in the Cover Sheet tab before this franchise can receive automatic bookings.",
+  },
+  PENDING: {
+    label: "Not checked yet",
+    className: AMBER,
+    message:
+      "The branch address has not been found on the map yet. It is checked when the next booking is routed, or you can check it now.",
+  },
+};
+
+const UNKNOWN_LOCATION: Label & { message: string } = {
+  label: "Unknown",
+  className: GREY,
+  message: "",
+};
+
+export const branchLocation = (location: string) =>
+  BRANCH_LOCATIONS[location as BranchLocation] ?? {
+    ...UNKNOWN_LOCATION,
+    label: formatStatus(location) ?? "Unknown",
+  };
+
+/** Straight-line distance, rounded for display. */
+export const formatDistance = (km: number) => `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+
+/**
+ * Distances are measured as the crow flies, not along roads, so the wording must never suggest a
+ * driving distance.
+ */
+export const pickupDistanceLabel = (km: number) =>
+  `Approx. straight-line distance from pickup: ${formatDistance(km)}`;
 
 export const OFFER_STATUSES: Record<OfferStatus, Label> = {
   PENDING: { label: "Waiting for reply", className: BLUE },
@@ -162,6 +224,7 @@ const AUDIT_FIELDS: Record<string, string> = {
   autoRoutingEnabled: "Auto-routing",
   routingCapacity: "Capacity",
   maxPackageWeightKg: "Maximum weight (kg)",
+  serviceRadiusKm: "Service radius (km)",
   franchise: "Franchise",
   companyStatus: "Company status",
   externalProvider: "External provider",
@@ -278,9 +341,12 @@ const hasAtMostTwoDecimals = (value: number) => Number(value.toFixed(2)) === val
  * Limits match CompanyRoutingSettingsRequest on the backend. A weight limit can be left unset, but
  * the backend cannot remove one that already exists.
  */
+export const MAX_SERVICE_RADIUS_KM = 300;
+
 export const franchiseSettingsSchema = (hasWeightLimit: boolean) =>
   z.object({
     routingCapacity: wholeNumber("Capacity", 0, 2147483647),
+    serviceRadiusKm: wholeNumber("Service radius", 1, MAX_SERVICE_RADIUS_KM),
     maxPackageWeightKg: z
       .number({ invalid_type_error: "Maximum weight must be a number" })
       .positive("Maximum weight must be greater than 0")

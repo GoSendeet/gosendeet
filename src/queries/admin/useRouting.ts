@@ -17,6 +17,7 @@ import {
   getRoutingAuditLogs,
   getRoutingBookings,
   getRoutingSummary,
+  locateFranchiseBranch,
   processWaitingBookings,
   updateCompanyRoutingSettings,
   updateExternalProvider,
@@ -26,12 +27,13 @@ import {
   type ExternalProvider,
 } from "@/services/routing";
 
+import { LIVE_REFRESH_MS, liveRefresh } from "@/queries/liveRefresh";
+
 export const routingKey = ["routing"];
 
-const REFRESH_MS = 30_000;
-
 /** Franchises change routing from their own app, so these views ignore the 12 hour default cache. */
-const live = { staleTime: 0, refetchInterval: REFRESH_MS, refetchOnWindowFocus: true } as const;
+const REFRESH_MS = LIVE_REFRESH_MS;
+const live = liveRefresh;
 
 export const useRoutingSummary = () =>
   useQuery({ queryKey: [...routingKey, "summary"], queryFn: getRoutingSummary, ...live });
@@ -153,6 +155,14 @@ export const useUpdateFranchiseStatus = (companyId: string) => {
       queryClient.invalidateQueries({ queryKey: ["single_company", companyId] });
       queryClient.invalidateQueries({ queryKey: ["companies"] });
     },
+  });
+};
+
+export const useLocateFranchiseBranch = (companyId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => locateFranchiseBranch(companyId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: routingKey }),
   });
 };
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, Send } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -109,6 +109,12 @@ const RoutingPanel = () => {
     page,
     size: 10,
   });
+
+  // Bookings leave a list as they are assigned, so the page being viewed can stop existing.
+  const totalPages = data?.page.totalPages;
+  useEffect(() => {
+    if (totalPages !== undefined && page > Math.max(totalPages, 1)) setPage(Math.max(totalPages, 1));
+  }, [page, totalPages]);
 
   if (summary.isError && !summary.data) {
     return <LoadError error={summary.error} onRetry={summary.refetch} />;

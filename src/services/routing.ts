@@ -17,19 +17,32 @@ export type RoutingState =
 export type FallbackReason =
   | "NO_ELIGIBLE_FRANCHISE"
   | "MAX_ATTEMPTS_REACHED"
-  | "GLOBALLY_DISABLED";
+  | "GLOBALLY_DISABLED"
+  | "PICKUP_NOT_LOCATED";
 
 export type ExclusionReason =
+  | "NOT_A_FRANCHISE"
+  | "EXTERNAL_PROVIDER"
   | "NOT_PUBLISHED"
   | "ROUTING_DISABLED"
   | "UNAVAILABLE"
   | "NO_FRANCHISE_LOGIN"
+  | "PARTNER_ACCOUNT_UNVERIFIED"
+  | "PARTNER_ACCOUNT_INACTIVE"
   | "ALREADY_RESPONDED"
   | "STALE_HEARTBEAT"
   | "ZERO_CAPACITY"
   | "AT_CAPACITY"
+  | "BRANCH_ADDRESS_MISSING"
+  | "BRANCH_ADDRESS_UNGEOCODABLE"
+  | "BRANCH_LOCATION_PENDING"
+  | "SERVICE_RADIUS_NOT_SET"
   | "OVERWEIGHT"
-  | "ROUTE_NOT_COVERED";
+  | "PICKUP_LOCATION_UNGEOCODABLE"
+  | "OUTSIDE_SERVICE_RADIUS";
+
+/** Whether the franchise's Branch Address has been found on the map. */
+export type BranchLocation = "LOCATED" | "ADDRESS_MISSING" | "NOT_FOUND" | "PENDING";
 
 export type OfferStatus =
   | "PENDING"
@@ -132,12 +145,21 @@ export type FranchiseRouting = {
   /** In tasks, like routingCapacity. Pending offers count too, so it can exceed activeTasks. */
   capacityUsed: number;
   exclusionReason: ExclusionReason | null;
+  /** Franchises only: furthest a pickup can be from the branch, in km. */
+  serviceRadiusKm: number | null;
+  branchAddress: string | null;
+  branchLocation: BranchLocation;
+  /** From the branch to a booking's pickup. Only set when listing franchises for a booking. */
+  distanceKm: number | null;
+  /** Route configs left from before franchises had a service radius. Routing and quotes ignore them. */
+  ignoredRouteConfigs: number;
 };
 
 export type CompanyRoutingSettings = {
   autoRoutingEnabled: boolean;
   routingCapacity: number;
   maxPackageWeightKg: number | null;
+  serviceRadiusKm: number | null;
 };
 
 export type ForceAssignResult = {
@@ -300,6 +322,20 @@ export const updateCompanyRoutingSettings = (
     () => api.patch(`/admin/companies/${companyId}/routing-settings`, data),
     "Unable to save the routing settings",
   );
+
+/**
+ * Looks the Branch Address up on the map now. Resolves with the outcome; the request only fails if it
+ * could not be made at all.
+ */
+export const locateFranchiseBranch = async (
+  companyId: string,
+): Promise<{ success: boolean; message: string; data: FranchiseRouting }> => {
+  try {
+    return (await api.post(`/admin/companies/${companyId}/branch-location`)).data;
+  } catch (error: unknown) {
+    return throwApiError(error, "The branch address could not be checked. Try again in a moment.");
+  }
+};
 
 /** The backend's code for an email that no account uses yet. */
 export const isLoginAccountNotFound = (error: unknown) =>

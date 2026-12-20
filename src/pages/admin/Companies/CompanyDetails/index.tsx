@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FaArrowLeft } from "react-icons/fa";
 import { useNavigate, useParams } from "react-router-dom";
@@ -17,6 +17,7 @@ import Routing from "./components/Routing";
 import { Spinner } from "@/components/Spinner";
 import { BiEditAlt } from "react-icons/bi";
 import UpdateCompanyStatusModal from "../modals/UpdateCompanyStatusModal";
+import { useCompanyRouting } from "@/queries/admin/useRouting";
 
 const CompanyDetails = () => {
   const navigate = useNavigate();
@@ -34,13 +35,19 @@ const CompanyDetails = () => {
   const { data: company_services } = useGetCompanyServices(companyId);
   const companyServices = company_services?.data || [];
 
-  const tabs = [
-    { key: "cover", label: "Cover Sheet" },
-    { key: "orders", label: "Orders" },
-    { key: "rating", label: "Ratings" },
-    { key: "routes", label: "Routes" },
-    { key: "routing", label: "Routing" },
-  ];
+  // Franchises take GoSendeet bookings within their service radius, so they have no routes of their own.
+  const isFranchise = useCompanyRouting(companyId).data?.franchise === true;
+  const tabs = useMemo(
+    () => [
+      { key: "cover", label: "Cover Sheet" },
+      { key: "orders", label: "Orders" },
+      { key: "rating", label: "Ratings" },
+      ...(isFranchise ? [] : [{ key: "routes", label: "Routes" }]),
+      { key: "routing", label: "Routing" },
+    ],
+    [isFranchise],
+  );
+  const shownTab = tabs.some((tab) => tab.key === activeTab) ? activeTab : "cover";
 
   const updateUnderline = (index: number) => {
     const tab = tabRefs.current[index];
@@ -51,9 +58,9 @@ const CompanyDetails = () => {
   };
 
   useEffect(() => {
-    const currentIndex = tabs.findIndex((tab) => tab.key === activeTab);
+    const currentIndex = tabs.findIndex((tab) => tab.key === shownTab);
     updateUnderline(currentIndex);
-  }, [activeTab]);
+  }, [shownTab, tabs]);
 
 
   return (
@@ -130,7 +137,7 @@ const CompanyDetails = () => {
                     tabRefs.current[index] = el;
                   }}
                   className={`relative z-10 px-4 font-medium md:text-base text-nowrap text-sm outline-white transition-colors duration-300 cursor-pointer ${
-                    activeTab === tab.key ? "text-brand" : "text-black"
+                    shownTab === tab.key ? "text-brand" : "text-black"
                   }`}
                   // onMouseEnter={() => {
                   //   updateUnderline(index);
@@ -159,16 +166,16 @@ const CompanyDetails = () => {
 
             {/* Tab Content */}
             <div className="mt-4">
-              {activeTab === "cover" && <CoverSheet data={data?.data} />}
-              {activeTab === "orders" && <Orders companyId={companyId} />}
-              {activeTab === "rating" && <Ratings companyId={companyId}/>}
-              {activeTab === "routes" && (
+              {shownTab === "cover" && <CoverSheet data={data?.data} />}
+              {shownTab === "orders" && <Orders companyId={companyId} />}
+              {shownTab === "rating" && <Ratings companyId={companyId}/>}
+              {shownTab === "routes" && (
                 <Routes
                   companyId={companyId}
                   companyServices={companyServices}
                 />
               )}
-              {activeTab === "routing" && <Routing companyId={companyId} />}
+              {shownTab === "routing" && <Routing companyId={companyId} />}
             </div>
           </div>
         </div>

@@ -13,6 +13,7 @@ import {
   useGetBookingProviderStatus,
   useCancelBookingWithProvider,
 } from "@/queries/user/useGetUserBookings";
+import { liveRefreshUnless } from "@/queries/liveRefresh";
 import { Spinner } from "@/components/Spinner";
 import OrderHistory from "@/pages/home/Track/Tracking/components/OrderHistory";
 import { TaskManagementSection } from "../TaskManagement";
@@ -29,7 +30,11 @@ const OrderDetails = () => {
   const { bookingData } = location?.state ?? {};
   // Links from the routing screens, and page reloads, arrive without the order list's data.
   const bookingId: string = bookingData?.id ?? id ?? "";
-  const { data, isLoading, isSuccess, isError } = useGetBookingsById(bookingId);
+  // Franchises update orders from their own app; checking pauses while a dialog here is open.
+  const { data, isLoading, isSuccess, isError } = useGetBookingsById(
+    bookingId,
+    liveRefreshUnless(open || cancelOpen),
+  );
   const {
     isFetching: providerStatusFetching,
     isSuccess: providerStatusSuccess,

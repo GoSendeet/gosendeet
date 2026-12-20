@@ -11,6 +11,7 @@ import type { FranchiseRouting } from "@/services/routing";
 import ExternalProviderCard from "./ExternalProviderCard";
 import FranchiseStatusCard from "./FranchiseStatusCard";
 import RoutingSettingsCard from "./RoutingSettingsCard";
+import ServiceAreaCard from "./ServiceAreaCard";
 
 const Fact = ({ label, hint, children }: { label: string; hint: string; children: ReactNode }) => (
   <div>
@@ -94,6 +95,7 @@ const Routing = ({ companyId }: { companyId: string }) => {
       {company.data.franchise && (
         <>
           <Eligibility company={company.data} globalEnabled={summary.data.globalEnabled} />
+          <ServiceAreaCard company={company.data} />
           <RoutingSettingsCard key={companyId} company={company.data} />
         </>
       )}

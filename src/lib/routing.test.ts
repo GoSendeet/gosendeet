@@ -4,9 +4,12 @@ import type { ProcessWaitingResult } from "@/services/routing";
 import {
   areaLabel,
   automaticOfferStatus,
+  branchLocation,
   describeChange,
   describeProcessResult,
   exclusionReason,
+  formatDistance,
+  pickupDistanceLabel,
   franchiseSettingsSchema,
   offerStatus,
   pickDirty,
@@ -71,24 +74,52 @@ describe("franchiseSettingsSchema", () => {
     [10, 12.34],
     [3, 1.1],
   ])("accepts capacity %s and weight %s", (routingCapacity, maxPackageWeightKg) => {
-    expect(schema.safeParse({ routingCapacity, maxPackageWeightKg }).success).toBe(true);
+    expect(schema.safeParse({ routingCapacity, serviceRadiusKm: 30, maxPackageWeightKg }).success).toBe(true);
   });
 
   it.each([
     [-1, 10, "routingCapacity"],
     [1.5, 10, "routingCapacity"],
+    [2.5, 10, "routingCapacity"],
+    [0.25, 10, "routingCapacity"],
+    [-0.5, 10, "routingCapacity"],
     [Number.NaN, 10, "routingCapacity"],
     [5, 0, "maxPackageWeightKg"],
     [5, -2, "maxPackageWeightKg"],
     [5, 1.234, "maxPackageWeightKg"],
     [5, null, "maxPackageWeightKg"],
   ])("rejects capacity %s and weight %s", (routingCapacity, maxPackageWeightKg, field) => {
-    expect(errorPaths(schema.safeParse({ routingCapacity, maxPackageWeightKg }))).toEqual([field]);
+    // -0.5 is both a decimal and negative, so the one field can fail more than one rule.
+    expect(
+      new Set(errorPaths(schema.safeParse({ routingCapacity, serviceRadiusKm: 30, maxPackageWeightKg }))),
+    ).toEqual(new Set([field]));
+  });
+
+  it.each([1, 25, 300])("accepts a service radius of %s km", (serviceRadiusKm) => {
+    expect(schema.safeParse({ routingCapacity: 5, serviceRadiusKm, maxPackageWeightKg: 10 }).success).toBe(true);
+  });
+
+  it.each([0, -5, 301, 2.5, 0.5, 29.9, 300.5, Number.NaN])("rejects a service radius of %s km", (serviceRadiusKm) => {
+    // 0.5 is both a decimal and below 1, so the one field can fail more than one rule.
+    expect(
+      new Set(errorPaths(schema.safeParse({ routingCapacity: 5, serviceRadiusKm, maxPackageWeightKg: 10 }))),
+    ).toEqual(new Set(["serviceRadiusKm"]));
+  });
+
+  it.each([2.5, 0.25])("says a capacity of %s must be a whole number", (routingCapacity) => {
+    const result = schema.safeParse({ routingCapacity, serviceRadiusKm: 30, maxPackageWeightKg: 10 });
+    expect(result.error?.issues.map((issue) => issue.message)).toContain("Capacity must be a whole number");
+  });
+
+  it.each([2.5, 29.9])("says a %s km radius must be a whole number", (serviceRadiusKm) => {
+    const result = schema.safeParse({ routingCapacity: 5, serviceRadiusKm, maxPackageWeightKg: 10 });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual(["Service radius must be a whole number"]);
   });
 
   it("allows an empty weight limit when none has been set", () => {
     const result = franchiseSettingsSchema(false).safeParse({
       routingCapacity: 5,
+      serviceRadiusKm: 30,
       maxPackageWeightKg: null,
     });
     expect(result.success).toBe(true);
@@ -202,5 +233,33 @@ describe("describeProcessResult", () => {
       "Stopped early because it was taking too long.",
       "4 bookings are still waiting. You can run this again.",
     ]);
+  });
+});
+
+describe("service area labels", () => {
+  it("tells admins how to fix a branch that cannot be located", () => {
+    expect(branchLocation("NOT_FOUND").message).toBe(
+      "Branch address could not be located. Update the address in the Cover Sheet tab before this franchise can receive automatic bookings.",
+    );
+    expect(branchLocation("SOMETHING_NEW").label).toBe("Something New");
+  });
+
+  it("names every geographic exclusion", () => {
+    expect(exclusionReason("OUTSIDE_SERVICE_RADIUS")).toBe("Pickup is outside its service radius");
+    expect(exclusionReason("BRANCH_ADDRESS_UNGEOCODABLE")).toBe("Branch address could not be located");
+    expect(exclusionReason("PARTNER_ACCOUNT_INACTIVE")).toBe("Franchise login is not active");
+  });
+
+  it("shows short distances to one decimal place", () => {
+    expect(formatDistance(1.04)).toBe("1.0 km");
+    expect(formatDistance(108.6)).toBe("109 km");
+    expect(pickupDistanceLabel(1.04)).toBe("Approx. straight-line distance from pickup: 1.0 km");
+    expect(pickupDistanceLabel(108.6)).not.toMatch(/road|driv/i);
+  });
+
+  it("describes a radius change in the history", () => {
+    expect(describeChange({ field: "serviceRadiusKm", from: "30", to: "45" })).toBe(
+      "Service radius (km): 30 → 45",
+    );
   });
 });
