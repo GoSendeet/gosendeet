@@ -26,6 +26,8 @@ import { useGetCompanyServices } from "@/queries/admin/useGetAdminCompanies";
 import DeleteModal from "@/components/modals/DeleteModal";
 import { BiSolidTrashAlt } from "react-icons/bi";
 import { allowOnlyNumbers } from "@/lib/utils";
+import { routeLabel } from "@/lib/routing";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ImageUpload } from "@/components/ImageUpload";
 
 const AddCompany = () => {
@@ -83,6 +85,7 @@ const AddCompany = () => {
     country: z
       .string({ required_error: "Country is required" })
       .min(3, { message: "Please enter country" }),
+    franchise: z.boolean().optional(),
   });
 
   const {
@@ -141,7 +144,7 @@ const AddCompany = () => {
 
   const { mutate: create, isPending: pendingCreate } = useMutation({
     mutationFn: createCompany,
-    onSuccess: (data) => {
+    onSuccess: (data, submitted) => {
       toast.success("Successful");
       const id = data?.data?.id;
       if (!id) { toast("Failed to get company ID."); return; }
@@ -150,8 +153,9 @@ const AddCompany = () => {
           updateCompany({ status: "PUBLISHED", data: { ids: [id] } });
         }, 3000);
       }
-      reset(data?.data);
-      sessionStorage.setItem("companyFormData", JSON.stringify(data?.data));
+      const created = { ...data?.data, franchise: submitted?.franchise };
+      reset(created);
+      sessionStorage.setItem("companyFormData", JSON.stringify(created));
       navigate(`?${new URLSearchParams({ id }).toString()}`);
       queryClient.invalidateQueries({ queryKey: ["companies"] });
     },
@@ -324,6 +328,25 @@ const AddCompany = () => {
                 </div>
                 {errors.country && <p className="error text-xs text-[#FF0000] px-4">{errors.country.message}</p>}
               </div>
+
+              <div className="flex items-start gap-3 px-4">
+                <Checkbox
+                  id="franchise"
+                  checked={watch("franchise") ?? false}
+                  onCheckedChange={(checked) => setValue("franchise", checked === true)}
+                  disabled={companyId !== ""}
+                  aria-describedby="franchise-hint"
+                />
+                <div>
+                  <label htmlFor="franchise" className="font-inter text-brand font-semibold">
+                    This company is a GoSendeet franchise
+                  </label>
+                  <p id="franchise-hint" className="text-xs text-neutral600 mt-1">
+                    Leave this off for external delivery providers. To send a franchise automatic
+                    offers, link its login on the company's Routing tab.
+                  </p>
+                </div>
+              </div>
             </form>
 
             {companyId === "" && (
@@ -364,9 +387,7 @@ const AddCompany = () => {
                 >
                   <div className="bg-brand-light py-3 px-4 rounded-lg flex-1">
                     <p className="font-medium">
-                      {item?.crossAreaRoute
-                        ? `${item.crossAreaRoute.areaA} - ${item.crossAreaRoute.areaB}`
-                        : "Route config"}
+                      {item?.crossAreaRoute ? routeLabel(item.crossAreaRoute) : "Route config"}
                     </p>
                     <div className="text-sm mt-2 space-y-1 text-brand">
                       <p>
@@ -406,9 +427,7 @@ const AddCompany = () => {
                       open={openDeleteModal === index}
                       onOpenChange={(open) => setOpenDeleteModal(open ? index : null)}
                       title="Delete route config"
-                      data={item?.crossAreaRoute
-                        ? `${item.crossAreaRoute.areaA} - ${item.crossAreaRoute.areaB}`
-                        : ""}
+                      data={routeLabel(item?.crossAreaRoute)}
                       id={item?.id ?? ""}
                       handleDelete={(id: string) => deleteService(id)}
                       loading={pendingDeleteService}

@@ -14,6 +14,7 @@ import DeleteModal from "@/components/modals/DeleteModal";
 import { usePaginationSync } from "@/hooks/usePaginationSync";
 import { PaginationComponent } from "@/components/Pagination";
 import MobileCard from "@/components/MobileCard";
+import { areaLabel } from "@/lib/routing";
 
 const CrossAreaRoutes = () => {
   const [lastPage, setLastPage] = useState(1);
@@ -119,11 +120,11 @@ const CrossAreaRoutes = () => {
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <p className="font-medium text-brand">Area A</p>
-                    <p className="truncate">{item?.areaA?.name}</p>
+                    <p className="truncate">{areaLabel(item?.areaA)}</p>
                   </div>
                   <div>
                     <p className="font-medium text-brand">Area B</p>
-                    <p className="truncate">{item?.areaB?.name}</p>
+                    <p className="truncate">{areaLabel(item?.areaB)}</p>
                   </div>
                 </div>
               </MobileCard>
@@ -148,9 +149,9 @@ const CrossAreaRoutes = () => {
                     } hover:bg-brand-light`}
                   >
                     <div className="flex-1 flex items-center gap-2">
-                      <p>{item?.areaA?.name}</p>
+                      <p>{areaLabel(item?.areaA)}</p>
                       <p>-</p>
-                      <p>{item?.areaB?.name}</p>
+                      <p>{areaLabel(item?.areaB)}</p>
                     </div>
 
                     <div className="w-[5%] flex items-center gap-4">

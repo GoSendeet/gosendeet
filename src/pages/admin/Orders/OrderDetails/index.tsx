@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import MobileCard from "@/components/MobileCard";
 import { FaArrowLeft } from "react-icons/fa6";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { BiEditAlt } from "react-icons/bi";
 import { useState } from "react";
 import { UpdateProgressModal } from "../modals/UpdateProgressModal";
@@ -13,9 +13,11 @@ import {
   useGetBookingProviderStatus,
   useCancelBookingWithProvider,
 } from "@/queries/user/useGetUserBookings";
+import { liveRefreshUnless } from "@/queries/liveRefresh";
 import { Spinner } from "@/components/Spinner";
 import OrderHistory from "@/pages/home/Track/Tracking/components/OrderHistory";
 import { TaskManagementSection } from "../TaskManagement";
+import BookingRoutingSection from "../components/routing/BookingRoutingSection";
 import { toast } from "sonner";
 
 const OrderDetails = () => {
@@ -24,9 +26,14 @@ const OrderDetails = () => {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const location = useLocation();
+  const { id } = useParams();
   const { bookingData } = location?.state ?? {};
+  // Links from the routing screens, and page reloads, arrive without the order list's data.
+  const bookingId: string = bookingData?.id ?? id ?? "";
+  // Franchises update orders from their own app; checking pauses while a dialog here is open.
   const { data, isLoading, isSuccess, isError } = useGetBookingsById(
-    bookingData.id,
+    bookingId,
+    liveRefreshUnless(open || cancelOpen),
   );
   const {
     isFetching: providerStatusFetching,
@@ -34,11 +41,16 @@ const OrderDetails = () => {
     isError: providerStatusError,
     data: providerStatusData,
     fetch: fetchProviderStatus,
-  } = useGetBookingProviderStatus(bookingData.id);
+  } = useGetBookingProviderStatus(bookingId);
   const {
     mutate: cancelWithProvider,
     isPending: cancelPending,
-  } = useCancelBookingWithProvider(bookingData.id);
+  } = useCancelBookingWithProvider(bookingId);
+
+  const booking = data?.data;
+  const weight = bookingData?.weight ?? booking?.maxWeight;
+  const parcelSpecs = `${weight ?? "-"} ${booking?.weightUnit ?? ""} | ${booking?.length}x${booking?.width}x${booking?.height} ${booking?.dimensionsUnit ?? ""}`;
+  const packageType = bookingData?.packageType ?? booking?.packageType?.name;
   return (
     <div className="md:px-20 px-6 py-8 bg-neutral100">
       {isLoading && !isSuccess && (
@@ -290,14 +302,14 @@ const OrderDetails = () => {
                   <span className="block text-neutral600 text-xs mb-1">
                     Parcel Weight
                   </span>
-                  <span className="block text-neutral800 text-sm">{`${bookingData?.weight} ${bookingData?.weightUnit} | ${bookingData?.length}x${bookingData?.width}x${bookingData?.height} ${bookingData?.dimensionsUnit}`}</span>
+                  <span className="block text-neutral800 text-sm">{parcelSpecs}</span>
                 </div>
                 <div>
                   <span className="block text-neutral600 text-xs mb-1">
                     Category
                   </span>
                   <span className="block text-neutral800 text-sm">
-                    {bookingData?.packageType}
+                    {packageType}
                   </span>
                 </div>
               </div>
@@ -343,11 +355,11 @@ const OrderDetails = () => {
                 <div className="flex-1 text-sm">
                   <div className="mb-8">
                     <p className="font-medium mb-2 text-brand">Parcel Weight</p>
-                    <p>{`${bookingData?.weight} ${bookingData?.weightUnit} | ${bookingData?.length}x${bookingData?.width}x${bookingData?.height} ${bookingData?.dimensionsUnit}`}</p>
+                    <p>{parcelSpecs}</p>
                   </div>
                   <div>
                     <p className="font-medium mb-2 text-brand">Category</p>
-                    <p>{bookingData?.packageType}</p>
+                    <p>{packageType}</p>
                   </div>
                 </div>
                 <div className="flex-1 text-sm">
@@ -380,8 +392,10 @@ const OrderDetails = () => {
             </div>
           </div>
 
+          <BookingRoutingSection bookingId={bookingId} />
+
           <TaskManagementSection
-            bookingId={bookingData.id}
+            bookingId={bookingId}
             pickupAddress={data?.data?.pickupLocation}
             dropoffAddress={data?.data?.destination}
             trackingNumber={data?.data?.trackingNumber}
@@ -401,9 +415,7 @@ const OrderDetails = () => {
               <div className="px-3 xl:px-4 py-4 text-md font-inter text-brand font-semibold bg-brand-light w-full flex items-center justify-between gap-3 flex-wrap">
                 <p>Provider Tracking ({data?.data?.company?.name})</p>
                 <div className="flex items-center gap-2">
-                  {(data?.data?.company?.name?.toLowerCase()?.includes("gig") ||
-                    data?.data?.company?.name?.toLowerCase()?.includes("fez")) &&
-                    data?.data?.status !== "CANCELLED" &&
+                  {data?.data?.status !== "CANCELLED" &&
                     data?.data?.status !== "DELIVERED" && (
                       <button
                         onClick={() => {
@@ -563,7 +575,7 @@ const OrderDetails = () => {
           <UpdateProgressModal
             open={open}
             setOpen={setOpen}
-            bookingId={bookingData.id}
+            bookingId={bookingId}
             progress={bookingData?.currentProgress}
           />
         </>

@@ -1,6 +1,5 @@
 import { getAdminDimensionUnits, getAdminWeightUnits, getCoverageArea, getCrossAreaRoute, getDeliveryProgress, getLocationCode, getPackageType, getPickupOptions, getPromoCodes, getRoutingConfig, getServiceLevel, updateRoutingConfig } from "@/services/adminSettings";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 export const useGetServiceLevel = (options?: { page?: number; minimize?: boolean }) => {
   const query = useQuery({
@@ -144,12 +143,14 @@ export const useGetRoutingConfig = () => {
   const query = useQuery({
     queryKey: routingConfigKey,
     queryFn: getRoutingConfig,
+    staleTime: 0,
   });
   return {
     isLoading: query.isPending,
     isSuccess: query.isSuccess,
     isError: query.isError,
     data: query.data,
+    refetch: query.refetch,
   };
 };
 
@@ -157,12 +158,10 @@ export const useUpdateRoutingConfig = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateRoutingConfig,
-    onSuccess: () => {
-      toast.success("Routing settings saved");
+    onSuccess: (saved) => queryClient.setQueryData(routingConfigKey, saved),
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: routingConfigKey });
-    },
-    onError: (error: any) => {
-      toast.error(error?.message || "Failed to save routing settings");
+      queryClient.invalidateQueries({ queryKey: ["routing"] });
     },
   });
 };

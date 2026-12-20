@@ -38,7 +38,7 @@ const Franchise = () => {
   const [underlineWidth, setUnderlineWidth] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const userId = sessionStorage.getItem("userId") || "";
-  const { data: userData, refetchUserData } = useGetUserDetails(userId);
+  const { refetchUserData } = useGetUserDetails(userId);
 
   const updateUnderline = (index: number) => {
     const tab = tabRefs.current[index];
@@ -114,14 +114,8 @@ const Franchise = () => {
         {activeTab === "earnings" && <Earnings />}
         {activeTab === "performance" && <Performance />}
         {activeTab === "notifications" && <FranchiseNotifications />}
-        {activeTab === "settings" &&
-          (userData?.data ? (
-            <FranchiseSettings profile={userData.data} />
-          ) : (
-            <div className="p-4 border border-neutral200 rounded-lg text-sm text-neutral500">
-              Loading settings…
-            </div>
-          ))}
+        {/* Settings loads the franchise profile itself and shows its own loading and error states. */}
+        {activeTab === "settings" && <FranchiseSettings />}
       </div>
 
       {/* Mobile bottom nav — visible on small screens only */}

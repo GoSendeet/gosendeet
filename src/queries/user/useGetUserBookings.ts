@@ -9,10 +9,18 @@ import {
 import { fetchSharedQuotes } from "@/services/user";
 import { useQuery, useMutation, useQueryClient, UseQueryOptions } from "@tanstack/react-query";
 
-export const useGetBookingsById = (id: string) => {
+/** How often a caller wants the booking checked for changes; the key, fetcher and `enabled` stay with the hook. */
+type BookingRefreshOptions = {
+  staleTime?: number;
+  refetchInterval?: number | false;
+  refetchOnWindowFocus?: boolean;
+};
+
+export const useGetBookingsById = (id: string, options?: BookingRefreshOptions) => {
   const query = useQuery({
     queryKey: ["bookings", id],
     queryFn: () => getBookingsById(id),
+    ...options,
     enabled: !!id,
   });
   return {
@@ -35,7 +43,7 @@ export const useGetAllBookings = (
     startDate?: string;
     endDate?: string;
   },
-  options?: UseQueryOptions<any>
+  options?: Omit<UseQueryOptions<any>, "queryKey" | "queryFn">
 ) => {
   const query = useQuery({
     queryKey: ["bookings", params],
@@ -56,7 +64,7 @@ export const useGetBookingsStats = (
     companyId?: string;
     senderId?: string;
   } = {},
-  options?: UseQueryOptions<any>
+  options?: Omit<UseQueryOptions<any>, "queryKey" | "queryFn">
 ) => {
   const query = useQuery({
     queryKey: ["booking_stats", params],

@@ -18,6 +18,8 @@ type AdminDataTableProps<T> = {
   isError?: boolean;
   emptyMessage?: string;
   errorMessage?: string;
+  /** Limits the height of the rows so they scroll under a fixed header. Name the region for screen readers. */
+  scroll?: { maxHeightClassName: string; label: string };
 };
 
 export function AdminDataTable<T>({
@@ -28,6 +30,7 @@ export function AdminDataTable<T>({
   isError = false,
   emptyMessage = "No records match the current filters.",
   errorMessage = "We couldn't load this data right now.",
+  scroll,
 }: AdminDataTableProps<T>) {
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
@@ -58,7 +61,13 @@ export function AdminDataTable<T>({
             ))}
           </div>
 
-          <div className="divide-y divide-neutral200">
+          <div
+            className={cn(
+              "divide-y divide-neutral200",
+              scroll && ["overflow-y-auto overscroll-contain", scroll.maxHeightClassName],
+            )}
+            {...(scroll && { role: "region", "aria-label": scroll.label, tabIndex: 0 })}
+          >
             {rows.map((row) => (
               <div
                 key={getRowKey(row)}

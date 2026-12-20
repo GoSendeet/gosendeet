@@ -13,6 +13,7 @@ import {
   useGetAllBookings,
   useGetBookingsStats,
 } from "@/queries/user/useGetUserBookings";
+import { liveRefresh } from "@/queries/liveRefresh";
 import {
   StatusSummaryCards,
   type StatusSummaryCardItem,
@@ -60,10 +61,14 @@ export function OrdersPanel({
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [range, setRange] = useState<DateRange | undefined>();
 
-  const { data: bookingStats } = useGetBookingsStats({
-    companyId,
-    senderId,
-  });
+  // Franchises update orders from their own app, so the list keeps itself current.
+  const { data: bookingStats } = useGetBookingsStats(
+    {
+      companyId,
+      senderId,
+    },
+    liveRefresh,
+  );
   const { data: packageTypes } = useGetPackageType({ minimize: true });
   const packages = packageTypes?.data;
   const startStr = range?.from ? format(range.from, "yyyy-MM-dd") : "";
@@ -82,7 +87,7 @@ export function OrdersPanel({
     packageTypeId,
     startDate: startStr,
     endDate: endStr,
-  });
+  }, liveRefresh);
 
   useEffect(() => {
     const totalPages = data?.data?.page?.totalPages;

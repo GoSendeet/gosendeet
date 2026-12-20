@@ -154,10 +154,8 @@ export type FranchiseProfilePayload = {
   companyEmail?: string;
   companyPhone?: string;
   website?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  country?: string;
+  // No address fields: the branch address decides which bookings a franchise is offered, so only
+  // GoSendeet admins can change it (Cover Sheet tab). The backend returns 403 if a partner tries.
   phone?: string;
 };
 

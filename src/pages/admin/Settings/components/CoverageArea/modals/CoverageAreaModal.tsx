@@ -40,6 +40,9 @@ export function CoverageAreaModal({
       required_error: "Level is required",
     }),
     parentStateId: z.string().optional(),
+  }).refine((area) => area.level !== "CITY" || Boolean(area.parentStateId), {
+    message: "Select the state this city is in",
+    path: ["parentStateId"],
   });
 
   const {
@@ -189,6 +192,14 @@ export function CoverageAreaModal({
                   setValue("parentStateId", "");
                 }}
               />
+
+              {level && (
+                <p className="-mt-6 text-xs text-neutral600">
+                  {level === "STATE"
+                    ? "Covers every address in this state, including all its cities."
+                    : "Covers only addresses in this city. The state tells apart places with the same name."}
+                </p>
+              )}
 
               {level === "CITY" && (
                 <CustomInput

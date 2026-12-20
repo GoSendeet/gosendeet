@@ -61,7 +61,7 @@ const Settings = () => {
             </p>
           ))}
         </div>
-        <div className="xl:w-[85%] w-full">
+        <div className="xl:w-[85%] w-full min-w-0">
           <div className="tabs xl:hidden block overflow-auto">
             {/* Tab Buttons */}
             <div className="w-fit min-w-[800px] border-b border-b-neutral300 md:h-[40px] min-h-[60px] flex md:gap-4 mb-4 relative overflow-hidden">

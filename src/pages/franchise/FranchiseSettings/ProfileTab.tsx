@@ -6,7 +6,7 @@ import { useGeocodeAddressPreview, useUpdateFranchiseProfile } from "@/queries/f
 import { FranchiseProfile, GeocodePreview } from "@/services/franchise";
 import { buildAddressString } from "@/utils/address";
 
-export type ProfileData = {
+type ProfileData = {
   fullName: string;
   phoneNumber: string;
   email: string;
@@ -20,20 +20,6 @@ export type ProfileData = {
   avatarBg: string;
 };
 
-export const MOCK_PROFILE: ProfileData = {
-  fullName: "Adewale Kunle",
-  phoneNumber: "0801 234 5678",
-  email: "adewale.k@email.com",
-  address: "15 Admiralty Way, Lekki Phase 1",
-  city: "",
-  state: "",
-  country: "Nigeria",
-  partnerId: "GP-1847",
-  status: "Active",
-  avatarInitials: "AK",
-  avatarBg: "bg-orange-400",
-};
-
 type FormFields = {
   fullName: string;
   phoneNumber: string;
@@ -45,10 +31,9 @@ type FormFields = {
 };
 
 type Prop = {
-  data?: ProfileData | FranchiseProfile;
+  /** The loaded franchise profile; the settings page handles loading, error and empty states. */
+  data: FranchiseProfile;
 };
-
-type UserProfileResponse = FranchiseProfile & { id?: string };
 
 const getInitials = (value: string) => {
   const words = value.trim().split(/\s+/).filter(Boolean);
@@ -64,14 +49,12 @@ const normalizeStatus = (status?: string | null): ProfileData["status"] => {
   return s === "active" || s === "published" ? "Active" : "Inactive";
 };
 
-const mapUserToProfileData = (data?: ProfileData | UserProfileResponse): ProfileData => {
-  if (!data) return MOCK_PROFILE;
-  if ("avatarInitials" in data) return data;
-
+const toProfileData = (data: FranchiseProfile): ProfileData => {
   const fullName =
     [data.firstName, data.lastName].filter(Boolean).join(" ").trim() ||
     data.username ||
-    "User";
+    data.companyName ||
+    "";
 
   return {
     fullName,
@@ -81,7 +64,7 @@ const mapUserToProfileData = (data?: ProfileData | UserProfileResponse): Profile
     city: data.city || "",
     state: data.state || "",
     country: data.country || "",
-    partnerId: data.partnerId || data.franchiseId || data.companyId || data.id || "--",
+    partnerId: data.partnerId || data.franchiseId || data.companyId || "--",
     status: normalizeStatus(data.status),
     avatarInitials: getInitials(fullName),
     avatarBg: "bg-orange-400",
@@ -94,7 +77,7 @@ const splitName = (fullName: string) => {
 };
 
 const ProfileTab = ({ data }: Prop) => {
-  const profileData = useMemo(() => mapUserToProfileData(data), [data]);
+  const profileData = useMemo(() => toProfileData(data), [data]);
 
   const { mutate: updateProfile, isSuccess, isPending: isSaving } = useUpdateFranchiseProfile();
   const { mutate: geocodeAddress, isPending: isGeocoding } = useGeocodeAddressPreview();
@@ -211,10 +194,6 @@ const ProfileTab = ({ data }: Prop) => {
             companyEmail: formData.email,
             phone: formData.phoneNumber,
             companyPhone: formData.phoneNumber,
-            address: formData.address,
-            city: formData.city,
-            state: formData.state,
-            country: formData.country,
           });
         })}
       >
@@ -250,16 +229,25 @@ const ProfileTab = ({ data }: Prop) => {
               — used to match you with nearby orders
             </span>
           </div>
+          <p id="branch-address-note" className="mb-3 text-xs text-gray-500">
+            Your branch address decides which orders you are offered, so only GoSendeet can change
+            it. Contact GoSendeet support if it needs updating.
+          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {addressFields.map(({ label, field, placeholder }) => (
               <div key={field} className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-gray-500">{label}</label>
+                <label htmlFor={`branch-${field}`} className="text-xs font-medium text-gray-500">
+                  {label}
+                </label>
                 <input
+                  id={`branch-${field}`}
                   type="text"
+                  readOnly
+                  aria-describedby="branch-address-note"
                   placeholder={placeholder}
                   {...register(field)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-50 transition-all placeholder-gray-300"
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-600 bg-gray-50 outline-none cursor-not-allowed placeholder-gray-300"
                 />
               </div>
             ))}

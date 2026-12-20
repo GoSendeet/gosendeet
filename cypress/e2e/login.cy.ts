@@ -1,5 +1,5 @@
 describe("login flow", () => {
-  it("takes a user from email entry through password login", () => {
+  it("signs a user in with email and password", () => {
     const dummyEmail = "dummy@example.com";
     const dummyPassword = "secret123";
     const dummyUser = {
@@ -9,16 +9,6 @@ describe("login flow", () => {
       role: "user",
       profilePicture: "https://example.com/avatar.png",
     };
-
-    cy.intercept("POST", "**/auth?email=*", {
-      statusCode: 200,
-      body: {
-        data: {
-          username: dummyUser.username,
-          email: dummyUser.email,
-        },
-      },
-    }).as("validateEmail");
 
     cy.intercept("POST", "**/auth/login", (req) => {
       expect(req.body).to.deep.equal({
@@ -40,20 +30,14 @@ describe("login flow", () => {
     cy.visit("/signin");
 
     cy.get('input[placeholder="Enter your email address"]').type(dummyEmail);
-    cy.get("form").contains("button", "Continue").click();
-
-    cy.wait("@validateEmail");
-    cy.location("pathname").should("eq", "/login");
-    cy.get('input[type="password"]').should("be.visible");
-    cy.contains(dummyEmail).should("be.visible");
-
     cy.get('input[type="password"]').type(dummyPassword);
     cy.get("form").contains("button", "Login").click();
 
     cy.wait("@loginRequest");
     cy.location("pathname").should("eq", "/dashboard");
     cy.window().then((win) => {
-      expect(win.sessionStorage.getItem("authToken")).to.equal("simulated-jwt-token");
+      expect(win.sessionStorage.getItem("authSession")).to.equal("true");
+      expect(win.sessionStorage.getItem("authToken")).to.equal(null);
       expect(win.sessionStorage.getItem("userId")).to.equal(dummyUser.id);
       expect(win.sessionStorage.getItem("role")).to.equal(dummyUser.role);
       expect(win.sessionStorage.getItem("profileImage")).to.equal(dummyUser.profilePicture);

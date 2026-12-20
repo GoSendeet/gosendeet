@@ -17,6 +17,7 @@ import {
 import { useEffect } from "react";
 import { useGetCoverageArea } from "@/queries/admin/useGetAdminSettings";
 import { CustomInput } from "@/components/CustomInput";
+import { areaLabel } from "@/lib/routing";
 
 export function CrossAreaRoutesModal({
   open,
@@ -133,6 +134,11 @@ export function CrossAreaRoutesModal({
             ? "Add a directional cross area route (From → To)."
             : "Edit a cross area route."}
         </DialogDescription>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-neutral600">
+          <li>"Whole state" matches any address in that state.</li>
+          <li>"City" matches only addresses in that city, within its state.</li>
+          <li>For franchise routing only, a route covers both directions.</li>
+        </ul>
         <>
           <div className="py-4 text-sm mt-4">
             <form
@@ -147,7 +153,7 @@ export function CrossAreaRoutesModal({
                 placeholder="Select pickup area"
                 options={
                   coverageAreaAList?.map((item: any) => ({
-                    label: `${item.name} - ${item.code} (${item.level})`,
+                    label: `${areaLabel(item)} - ${item.code}`,
                     value: item.id,
                   })) ?? []
                 }
@@ -165,7 +171,7 @@ export function CrossAreaRoutesModal({
                 placeholder="Select dropoff area"
                 options={
                   coverageAreaAList?.map((item: any) => ({
-                    label: `${item.name} - ${item.code} (${item.level})`,
+                    label: `${areaLabel(item)} - ${item.code}`,
                     value: item.id,
                   })) ?? []
                 }
