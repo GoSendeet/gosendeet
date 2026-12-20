@@ -14,8 +14,15 @@ import type {
 // gosendeet account on a 401. Web chat talks to a different backend
 // (whatsapp-agent) with guest sessions that have nothing to do with that
 // account, so it must not share those interceptors.
+// No env var needs setting for this in Vercel: falls back to the real
+// staging whatsapp-agent host in a production build, and to localhost in
+// local dev. VITE_CHAT_API_BASE_URL still overrides both if ever needed
+// (e.g. a different environment later).
 const CHAT_BASE_URL: string =
-  import.meta.env.VITE_CHAT_API_BASE_URL ?? "http://localhost:1919";
+  import.meta.env.VITE_CHAT_API_BASE_URL ??
+  (import.meta.env.PROD
+    ? "https://beta-agent.gosendeet.com"
+    : "http://localhost:1919");
 
 export const chatApi = axios.create({
   baseURL: `${CHAT_BASE_URL}/web-chat`,
