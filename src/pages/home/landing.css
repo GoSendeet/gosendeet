@@ -15,6 +15,20 @@
 .landing-delivery-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; color: var(--landing-green); font-size: 14px; line-height: 1.5; }
 .landing-delivery-note svg { width: 18px; height: 18px; flex-shrink: 0; }
 .landing-booking-panel { background: white; border: 1px solid #e2e7eb; border-radius: 22px; padding: 0 28px 28px; box-shadow: 0 4px 12px #172b2210, 0 16px 36px #172b2208; }
+.landing-chat-cta { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; padding: 18px 22px; background: #e3f8ee; border-radius: 16px; }
+.landing-chat-cta-main { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.landing-chat-cta-icon { width: 26px; height: 26px; flex-shrink: 0; color: var(--landing-green); }
+.landing-chat-cta-copy { flex: 1 1 320px; min-width: 0; }
+.landing-chat-cta-copy h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #15212b; }
+.landing-chat-cta-copy p { margin: 0; color: #45556c; font-size: 13px; line-height: 1.55; }
+.landing-chat-cta-subnote { color: #7a8799 !important; font-size: 12px !important; margin-top: 2px !important; }
+.landing-chat-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+.landing-chat-cta-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--landing-green); color: white; border: 1px solid var(--landing-green); white-space: nowrap; }
+.landing-chat-cta-button svg { width: 15px; height: 15px; flex-shrink: 0; }
+.landing-chat-cta-button-secondary { background: white; color: var(--landing-green); border-color: #cfdbd6; }
+.landing-chat-cta-chips { display: flex; flex-wrap: wrap; gap: 20px; }
+.landing-chat-cta-chip { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--landing-green); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.landing-chat-cta-chip svg { width: 14px; height: 14px; flex-shrink: 0; }
 .landing-trust { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 48px 48px; color: #627087; font-size: 13px; }
 .landing-carriers { display: flex; align-items: center; justify-content: space-around; gap: 44px; flex: 1; }
 .landing-carriers img { object-fit: contain; max-width: 100px; max-height: 42px; }
@@ -91,6 +105,11 @@
   .landing-desktop-break { display: none; }
   .landing-booking-wrap { margin-top: -44px; }
   .landing-booking-panel { border-radius: 18px; padding: 0 16px 18px; }
+  .landing-chat-cta { margin-top: 16px; padding: 18px; }
+  .landing-chat-cta-actions { flex-direction: column; }
+  .landing-chat-cta-button { width: 100%; justify-content: center; }
+  .landing-chat-cta-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .landing-chat-cta-chip { flex: 0 0 auto; }
   .landing-trust { justify-content: center; gap: 18px; padding-block: 36px 36px; }
   .landing-trust > p { flex-basis: 100%; text-align: center; font-size: 12px; }
   .landing-carriers { gap: 16px; flex-basis: 100%; flex-grow: 0; justify-content: center; }

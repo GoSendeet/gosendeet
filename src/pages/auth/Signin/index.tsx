@@ -15,6 +15,8 @@ import { identifyUser, track, EVENT } from "@/lib/analytics";
 import { storeAuthSession } from "@/lib/authSession";
 import { getDefaultRouteForRole } from "@/lib/roles";
 import { getPreSigninQuoteDashboardRoute } from "@/lib/preSigninQuote";
+import { consumeChatReturnPending } from "@/lib/preSigninChat";
+import { linkGuestChatToAccount } from "@/lib/webchat/accountLink";
 import {
   isUnverifiedAccountError,
   sendVerificationMailAndNavigate,
@@ -56,7 +58,7 @@ const Signin = () => {
 
   const { mutate, isPending } = useMutation({
     mutationFn: (data: SigninFormValues) => login(data),
-    onSuccess: (response, submittedData) => {
+    onSuccess: async (response, submittedData) => {
       const user = response?.data?.user;
       if (!user) {
         toast.error("Invalid login response");
@@ -72,6 +74,18 @@ const Signin = () => {
       track(EVENT.LOGIN_COMPLETED, { method: "email", role: user.role });
 
       toast.success("Login Successful");
+
+      if (consumeChatReturnPending()) {
+        // Navigate first, link in the background: awaiting the link call
+        // before navigating leaves a gap where this route is still "/signin"
+        // but already authenticated, and PublicRoutes (which also guards
+        // "/signin") redirects to the default dashboard route before this
+        // navigate() ever fires. Linking is best-effort by design anyway.
+        navigate("/?chat=open", { replace: true });
+        void linkGuestChatToAccount();
+        return;
+      }
+
       const quoteRoute =
         String(user.role ?? "").toLowerCase() === "user"
           ? getPreSigninQuoteDashboardRoute()

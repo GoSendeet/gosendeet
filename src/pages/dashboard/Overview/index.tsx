@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import Bookings from "../Bookings";
 import FormHorizontalBar from "@/pages/home/components/FormHorizontalBar";
-import SupportPanel from "@/components/SupportPanel";
+import ChatEntryPanel from "./ChatEntryPanel";
 import Calculator from "@/pages/home/CostCalculator/components/Calculator";
 import ModeSwitcher, { FormMode } from "@/components/ModeSwitcher";
 import {
@@ -29,7 +29,13 @@ const MODE_HEADER_COPY: Record<FormMode, { title: string; subtitle: string }> = 
   },
 };
 
-const Overview = ({ data: _data }: { data: any }) => {
+const Overview = ({
+  data: _data,
+  onOpenChat,
+}: {
+  data: any;
+  onOpenChat: () => void;
+}) => {
   const [pendingPreSigninQuote] = useState(() => peekPreSigninQuote());
 
   const [formMode, setFormMode] = useState<FormMode>("compare");
@@ -178,7 +184,7 @@ const Overview = ({ data: _data }: { data: any }) => {
                   onModeChange={handleModeChange}
                 />
               </div>
-              <SupportPanel />
+              <ChatEntryPanel onOpenChat={onOpenChat} />
             </div>
             <Bookings />
           </motion.div>

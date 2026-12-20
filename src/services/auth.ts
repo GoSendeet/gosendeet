@@ -1,5 +1,6 @@
 import { api, BASE_URL, authApi } from "./axios";
 import { throwApiError } from "@/lib/errorHandling";
+import { clearToken } from "@/lib/webchat/sessionToken";
 
 const resolveAppBaseUrl = () => {
   if (typeof window === "undefined") {
@@ -67,6 +68,11 @@ export const logout = async () => {
     return res.data;
   } catch (error: unknown) {
     throwApiError(error);
+  } finally {
+    // The website session is ending either way — don't leave the chat
+    // widget's own session (possibly linked to this account) still valid
+    // underneath it. Next chat open should start fresh, as a guest.
+    clearToken();
   }
 };
 

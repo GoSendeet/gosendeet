@@ -55,6 +55,8 @@ const Confirmation = lazy(() => import("./pages/home/CostCalculator/components/C
 const ErrorPage = lazy(() => import("./pages/home/CostCalculator/components/Calculator/Booking/ErrorPage"));
 const WhatsappConfirmation = lazy(() => import("./pages/home/CostCalculator/components/Calculator/Booking/WhatsappConfirmation"));
 const WhatsappErrorPage = lazy(() => import("./pages/home/CostCalculator/components/Calculator/Booking/WhatsappErrorPage"));
+const ChatPaymentConfirmation = lazy(() => import("./pages/home/CostCalculator/components/Calculator/Booking/ChatPaymentConfirmation"));
+const ChatPaymentError = lazy(() => import("./pages/home/CostCalculator/components/Calculator/Booking/ChatPaymentError"));
 
 // ── Authenticated pages ───────────────────────────────────────────────────────
 const Dashboard = lazy(() => import("./pages/dashboard"));
@@ -103,9 +105,9 @@ const AppRoutes = () => {
         <Route path="/delivery-price-calculator" element={<DeliveryPriceCalculator />} />
         <Route path="/delivery/lagos-to-ibadan" element={<LagosToIbadan />} />
         <Route path="/delivery/lagos-to-oyo" element={<LagosToOyo />} />
+        <Route path="/" element={<Home />} />
 
         <Route element={<PublicRoutes />}>
-          <Route path="/" element={<Home />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/signin" element={<Signin />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -127,6 +129,8 @@ const AppRoutes = () => {
         <Route element={<WhatsappBookingResultRoutes />}>
           <Route path="/whatsapp-payment-success/:whatsappPhoneNumber" element={<WhatsappConfirmation />} />
           <Route path="/whatsapp-payment-error/:whatsappPhoneNumber" element={<WhatsappErrorPage />} />
+          <Route path="/chat-payment-success/:conversationId" element={<ChatPaymentConfirmation />} />
+          <Route path="/chat-payment-error/:conversationId" element={<ChatPaymentError />} />
         </Route>
 
         <Route element={<PrivateRoutes />}>

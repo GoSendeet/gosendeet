@@ -1,13 +1,15 @@
 import FormHorizontalBar from "./components/FormHorizontalBar";
 import type { FormMode } from "@/components/ModeSwitcher";
 import DeliveryFormModeSwitcher from "./components/DeliveryFormModeSwitcher";
+import ChatEntryCTA from "./components/ChatEntryCTA";
 
 interface HeaderProps {
   mode: FormMode;
   onModeChange: (mode: FormMode) => void;
+  onOpenChat: () => void;
 }
 
-export default function Header({ mode, onModeChange }: HeaderProps) {
+export default function Header({ mode, onModeChange, onOpenChat }: HeaderProps) {
   return (
     <section className="landing-header" aria-labelledby="landing-heading">
       <div className="landing-hero">
@@ -21,6 +23,7 @@ export default function Header({ mode, onModeChange }: HeaderProps) {
         <div className="landing-booking-panel">
           <DeliveryFormModeSwitcher mode={mode} onModeChange={onModeChange} />
           <FormHorizontalBar variant="minimal" appearance="landing" activeMode={mode} autoFocusPickup />
+          <ChatEntryCTA onOpenChat={onOpenChat} />
         </div>
       </div>
     </section>
