@@ -6,7 +6,11 @@ const chips = [
   { label: "Find a bus & lights", icon: MapPin },
 ];
 
-export default function ChatEntryCTA() {
+interface Props {
+  onOpenChat: () => void;
+}
+
+export default function ChatEntryCTA({ onOpenChat }: Props) {
   return (
     <div className="landing-chat-cta">
       <div className="landing-chat-cta-main">
@@ -19,11 +23,15 @@ export default function ChatEntryCTA() {
         </div>
 
         <div className="landing-chat-cta-actions">
-          <button type="button" className="landing-chat-cta-button">
+          <button type="button" className="landing-chat-cta-button" onClick={onOpenChat}>
             <MessageSquare aria-hidden="true" />
             Start a chat
           </button>
-          <button type="button" className="landing-chat-cta-button landing-chat-cta-button-secondary">
+          <button
+            type="button"
+            className="landing-chat-cta-button landing-chat-cta-button-secondary"
+            onClick={onOpenChat}
+          >
             <Mic aria-hidden="true" />
             Send a voice note
           </button>
@@ -32,7 +40,7 @@ export default function ChatEntryCTA() {
 
       <div className="landing-chat-cta-chips">
         {chips.map(({ label, icon: Icon }) => (
-          <button key={label} type="button" className="landing-chat-cta-chip">
+          <button key={label} type="button" className="landing-chat-cta-chip" onClick={onOpenChat}>
             <Icon aria-hidden="true" />
             {label}
           </button>
