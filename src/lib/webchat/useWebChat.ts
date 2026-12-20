@@ -71,7 +71,9 @@ export function useWebChat(open: boolean): UseWebChatResult {
   const [sending, setSending] = useState(false);
   const [agentTyping, setAgentTyping] = useState(false);
   const tokenRef = useRef<string | null>(null);
-  const agentTypingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const agentTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const socketRef = useRef<Socket | null>(null);
   const lastTypingEmitAt = useRef(0);
 
