@@ -85,6 +85,19 @@ export const FALLBACK_REASONS: Record<FallbackReason, string> = {
   GLOBALLY_DISABLED: "Automatic routing was paused before a franchise accepted.",
   PICKUP_NOT_LOCATED:
     "The pickup address could not be found on the map, so no franchise's service radius could be checked.",
+  FRANCHISE_DECLINED:
+    "The assigned franchise declined the dispatch. Use Change franchise to give the booking to another franchise. Any completed tasks are kept.",
+  FRANCHISE_TERMINATED:
+    "The assigned franchise stopped a task it had accepted. Use Change franchise to hand the remaining work to another franchise. Completed tasks are kept.",
+};
+
+const FRANCHISE_FAILURES: FallbackReason[] = ["FRANCHISE_DECLINED", "FRANCHISE_TERMINATED"];
+
+/** Why a booking needs manual assignment, and what to do. Franchise failures already say what to do. */
+export const manualAssignmentMessage = (reason: FallbackReason, fallback: string) => {
+  const text = FALLBACK_REASONS[reason];
+  if (!text) return `${fallback} Assign one manually.`;
+  return FRANCHISE_FAILURES.includes(reason) ? text : `${text} Assign one manually.`;
 };
 
 export const EXCLUSION_REASONS: Record<ExclusionReason, string> = {
@@ -175,6 +188,12 @@ export const AUDIT_ACTIONS: Record<RoutingAuditAction, string> = {
   FRANCHISE_STATUS_UPDATED: "Franchise status changed",
   EXTERNAL_PROVIDER_UPDATED: "External provider changed",
   WAITING_BOOKINGS_PROCESSED: "Waiting bookings processed",
+  TASKS_CREATED: "Tasks created",
+  TASKS_ASSIGNED: "Tasks assigned",
+  TASKS_UNASSIGNED: "Tasks unassigned",
+  TASK_DELETED: "Task deleted",
+  FRANCHISE_FULFILMENT_FAILED: "Franchise could not fulfil",
+  MANUAL_HANDOVER: "Manual handover",
 };
 
 const UNKNOWN: Label & { description: string } = {
@@ -232,6 +251,14 @@ const AUDIT_FIELDS: Record<string, string> = {
   needManualAssignment: "Need manual assignment",
   skipped: "Skipped",
   failed: "Failed",
+  tasks: "Tasks",
+  replacedTasks: "Tasks replaced",
+  preservedTasks: "Completed tasks kept",
+};
+
+const FULFILMENT_FAILURES: Record<string, string> = {
+  FRANCHISE_DECLINED: "Franchise declined the dispatch",
+  FRANCHISE_TERMINATED: "Franchise stopped an accepted task",
 };
 
 const auditValue = (field: string, value: string | null) => {
@@ -250,6 +277,13 @@ export const describeChange = ({ field, from, to }: AuditChange): string | null 
   }
   if (field === "withdrawnTasks") {
     return Number(to) > 0 ? `Earlier tasks withdrawn: ${to}` : null;
+  }
+  if (field === "reason") return FULFILMENT_FAILURES[to] ?? formatStatus(to) ?? null;
+  if (field === "taskType") return `Task: ${formatStatus(to)}`;
+  if (field === "preservedTaskTypes" || field === "replacedTaskTypes") {
+    if (to === "none") return null;
+    const types = to.split("+").map((type) => formatStatus(type)).join(", ");
+    return `${field === "preservedTaskTypes" ? "Kept" : "Replaced"}: ${types}`;
   }
   const label = AUDIT_FIELDS[field];
   if (!label) return null;

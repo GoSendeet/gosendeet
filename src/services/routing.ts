@@ -18,7 +18,9 @@ export type FallbackReason =
   | "NO_ELIGIBLE_FRANCHISE"
   | "MAX_ATTEMPTS_REACHED"
   | "GLOBALLY_DISABLED"
-  | "PICKUP_NOT_LOCATED";
+  | "PICKUP_NOT_LOCATED"
+  | "FRANCHISE_DECLINED"
+  | "FRANCHISE_TERMINATED";
 
 export type ExclusionReason =
   | "NOT_A_FRANCHISE"
@@ -75,7 +77,16 @@ export type RoutingAuditAction =
   | "COMPANY_ROUTING_SETTINGS_UPDATED"
   | "FRANCHISE_STATUS_UPDATED"
   | "EXTERNAL_PROVIDER_UPDATED"
-  | "WAITING_BOOKINGS_PROCESSED";
+  | "WAITING_BOOKINGS_PROCESSED"
+  | "TASKS_CREATED"
+  | "TASKS_ASSIGNED"
+  | "TASKS_UNASSIGNED"
+  | "TASK_DELETED"
+  | "FRANCHISE_FULFILMENT_FAILED"
+  | "MANUAL_HANDOVER";
+
+/** Who made a change: a signed-in user, an API client, or someone using a company's dispatch link. */
+export type RoutingAuditActorType = "USER" | "API_CLIENT" | "DISPATCH_LINK";
 
 export type Page<T> = {
   content: T[];
@@ -187,6 +198,7 @@ export type RoutingAuditLog = {
   action: RoutingAuditAction;
   createdAt: string;
   actorName: string | null;
+  actorType: RoutingAuditActorType | null;
   bookingId: string | null;
   trackingNumber: string | null;
   companyId: string | null;

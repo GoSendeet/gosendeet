@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
-import { FALLBACK_REASONS, offerStatus, routingState } from "@/lib/routing";
+import { manualAssignmentMessage, offerStatus, routingState } from "@/lib/routing";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
 import { LoadError } from "@/pages/admin/components/routing/LoadError";
 import { StatusBadge } from "@/pages/admin/components/routing/StatusBadge";
@@ -64,7 +64,7 @@ const Details = ({ detail }: { detail: BookingRoutingDetail }) => {
         <StatusBadge className={state.className}>{state.label}</StatusBadge>
         <p className="mt-2 text-sm text-neutral600">
           {routing.routingState === "NEEDS_MANUAL_ASSIGNMENT" && routing.fallbackReason
-            ? `${FALLBACK_REASONS[routing.fallbackReason] ?? state.description} Assign one manually.`
+            ? manualAssignmentMessage(routing.fallbackReason, state.description)
             : state.description}
         </p>
         {!globalEnabled && routing.routingState === "AWAITING_ROUTING" && (

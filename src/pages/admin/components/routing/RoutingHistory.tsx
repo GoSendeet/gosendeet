@@ -34,6 +34,19 @@ const Summary = ({ log }: { log: RoutingAuditLog }) => {
         : "Assigned and dispatched",
     );
   }
+  if (log.action === "MANUAL_HANDOVER") {
+    lines.unshift(
+      log.previousCompanyName
+        ? `Remaining work handed over from ${log.previousCompanyName}`
+        : "Remaining work handed over",
+    );
+  }
+  if (log.action === "TASKS_ASSIGNED" && log.previousCompanyName) {
+    lines.unshift(`Moved from ${log.previousCompanyName}`);
+  }
+  if (log.action === "TASKS_UNASSIGNED" && log.previousCompanyName) {
+    lines.unshift(`Removed from ${log.previousCompanyName}`);
+  }
   return lines.length ? (
     <ul className="space-y-1 text-sm">
       {lines.map((line) => (

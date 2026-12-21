@@ -6,6 +6,7 @@ import {
   automaticOfferStatus,
   branchLocation,
   describeChange,
+  manualAssignmentMessage,
   describeProcessResult,
   exclusionReason,
   formatDistance,
@@ -197,6 +198,41 @@ describe("describeChange", () => {
     );
     expect(describeChange({ field: "internalThing", from: null, to: "x" })).toBeNull();
     expect(describeChange({ field: "withdrawnTasks", from: null, to: "0" })).toBeNull();
+  });
+
+  it("describes task changes and franchise fulfilment failures", () => {
+    expect(describeChange({ field: "tasks", from: null, to: "2" })).toBe("Tasks: 2");
+    expect(describeChange({ field: "replacedTasks", from: null, to: "1" })).toBe("Tasks replaced: 1");
+    expect(describeChange({ field: "taskType", from: null, to: "PICKUP" })).toBe("Task: Pickup");
+    expect(describeChange({ field: "reason", from: null, to: "FRANCHISE_DECLINED" })).toBe(
+      "Franchise declined the dispatch",
+    );
+    expect(describeChange({ field: "reason", from: null, to: "FRANCHISE_TERMINATED" })).toBe(
+      "Franchise stopped an accepted task",
+    );
+  });
+
+  it("describes a manual handover", () => {
+    expect(describeChange({ field: "preservedTasks", from: null, to: "1" })).toBe("Completed tasks kept: 1");
+    expect(describeChange({ field: "preservedTaskTypes", from: null, to: "PICKUP" })).toBe("Kept: Pickup");
+    expect(describeChange({ field: "replacedTaskTypes", from: null, to: "DROPOFF+PICKUP" })).toBe(
+      "Replaced: Dropoff, Pickup",
+    );
+    expect(describeChange({ field: "replacedTaskTypes", from: null, to: "none" })).toBeNull();
+  });
+});
+
+describe("manualAssignmentMessage", () => {
+  it("tells admins to hand the rest over when a franchise gave the booking up", () => {
+    const message = manualAssignmentMessage("FRANCHISE_TERMINATED", "Needs a franchise.");
+    expect(message).toContain("Use Change franchise to hand the remaining work to another franchise");
+    expect(message).not.toContain("Assign one manually");
+  });
+
+  it("asks for a manual assignment when routing found nobody", () => {
+    expect(manualAssignmentMessage("NO_ELIGIBLE_FRANCHISE", "Needs a franchise.")).toBe(
+      "No franchise was eligible for this booking. Assign one manually.",
+    );
   });
 });
 
