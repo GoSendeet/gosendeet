@@ -21,7 +21,9 @@ import type {
   InstantQuoteResult,
   PackageTypesResult,
 } from "./types";
-import { readStoredToken, storeToken } from "./sessionToken";
+import { isTokenLinked, readStoredToken, storeToken } from "./sessionToken";
+import { hasAuthSession } from "@/lib/authSession";
+import { linkGuestChatToAccount } from "./accountLink";
 
 const AGENT_TYPING_TIMEOUT_MS = 6000;
 const TYPING_EMIT_THROTTLE_MS = 3000;
@@ -94,10 +96,24 @@ export function useWebChat(open: boolean): UseWebChatResult {
     setError(null);
     void (async () => {
       try {
-        const session = await bootstrapSession(readStoredToken());
+        let session = await bootstrapSession(readStoredToken());
         if (cancelled) return;
-        tokenRef.current = session.token;
         storeToken(session.token);
+        // Already signed in to the gosendeet website (whether just now or
+        // from an earlier visit) but this widget's own session was never
+        // proven linked — link it before proceeding, so initiateBooking's
+        // session-validity gate doesn't wrongly ask for sign-up/log-in when
+        // the customer is, in fact, already authenticated. linkGuestChatToAccount
+        // reads the guest token just stored above and, on success, stores
+        // the new linked one in its place.
+        if (hasAuthSession() && !isTokenLinked(session.token)) {
+          await linkGuestChatToAccount();
+          if (cancelled) return;
+          session = await bootstrapSession(readStoredToken());
+          if (cancelled) return;
+          storeToken(session.token);
+        }
+        tokenRef.current = session.token;
         setConversationId(session.conversationId);
         const [history, latestStatus] = await Promise.all([
           getHistory(session.conversationId, session.token, { take: 100 }),
