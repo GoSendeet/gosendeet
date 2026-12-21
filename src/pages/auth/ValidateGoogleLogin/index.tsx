@@ -5,7 +5,6 @@ import { getAuthSession } from "@/services/auth";
 import { identifyUser, track, EVENT } from "@/lib/analytics";
 import { getPreSigninQuoteDashboardRoute } from "@/lib/preSigninQuote";
 import { consumeChatReturnPending } from "@/lib/preSigninChat";
-import { linkGuestChatToAccount } from "@/lib/webchat/accountLink";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -39,12 +38,10 @@ const ValidateGoogleLogin = () => {
         toast.success("Login Successful");
 
         if (consumeChatReturnPending()) {
-          // Navigate first, link in the background — see Signin's onSuccess
-          // for why awaiting the link call here races PublicRoutes (which
-          // also guards "/oauth2/callback") into redirecting to the default
-          // dashboard route before this navigate() ever fires.
+          // The chat widget's own bootstrap links the session itself once
+          // it opens (see useWebChat) — see Signin's onSuccess for why
+          // calling linkGuestChatToAccount() here too raced it.
           navigate("/?chat=open", { replace: true });
-          void linkGuestChatToAccount();
           return;
         }
 

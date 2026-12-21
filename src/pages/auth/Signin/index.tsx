@@ -16,7 +16,6 @@ import { storeAuthSession } from "@/lib/authSession";
 import { getDefaultRouteForRole } from "@/lib/roles";
 import { getPreSigninQuoteDashboardRoute } from "@/lib/preSigninQuote";
 import { consumeChatReturnPending } from "@/lib/preSigninChat";
-import { linkGuestChatToAccount } from "@/lib/webchat/accountLink";
 import {
   isUnverifiedAccountError,
   sendVerificationMailAndNavigate,
@@ -76,13 +75,12 @@ const Signin = () => {
       toast.success("Login Successful");
 
       if (consumeChatReturnPending()) {
-        // Navigate first, link in the background: awaiting the link call
-        // before navigating leaves a gap where this route is still "/signin"
-        // but already authenticated, and PublicRoutes (which also guards
-        // "/signin") redirects to the default dashboard route before this
-        // navigate() ever fires. Linking is best-effort by design anyway.
+        // The chat widget's own bootstrap links the session itself once it
+        // opens (see useWebChat) — calling linkGuestChatToAccount() here too
+        // raced it: whichever of the two finished last could re-link (or
+        // double-link) an already-linked session, or stomp a token the
+        // widget had just bootstrapped with. Just navigate.
         navigate("/?chat=open", { replace: true });
-        void linkGuestChatToAccount();
         return;
       }
 
