@@ -11,6 +11,7 @@ import {
   getFranchises,
   getRoutingAuditLogs,
   getRoutingBookings,
+  stopRouting,
   updateCompanyRoutingSettings,
   updateFranchiseStatus,
 } from "./routing";
@@ -83,6 +84,32 @@ describe("routing service", () => {
     api.post.mockRejectedValue(error);
     await expect(forceAssignBooking("b1", "c1")).rejects.toEqual({
       message: "We couldn't confirm the assignment. It is safe to try again.",
+    });
+  });
+
+  it("stops routing with the trimmed reason and keeps the backend's message", async () => {
+    api.post.mockImplementation(() =>
+      ok({ bookingId: "b1", previousState: "OFFER_PENDING", withdrawnOffers: 1, alreadyStopped: false }),
+    );
+    await expect(stopRouting("b1", "  Customer, wants=courier X  ")).resolves.toMatchObject({
+      message: "done",
+      data: { withdrawnOffers: 1, alreadyStopped: false },
+    });
+    expect(api.post).toHaveBeenCalledExactlyOnceWith("/bookings/b1/stop-routing", {
+      reason: "Customer, wants=courier X",
+    });
+  });
+
+  it("shows why a stop was refused, and hides internals when it may not have gone through", async () => {
+    api.post.mockRejectedValueOnce({
+      response: { status: 422, data: { message: "Automatic routing cannot be stopped for an unpaid booking" } },
+    });
+    await expect(stopRouting("b1", "Valid reason")).rejects.toMatchObject({
+      message: "Automatic routing cannot be stopped for an unpaid booking",
+    });
+    api.post.mockRejectedValueOnce({ response: { status: 500, data: { message: "SQL boom" } } });
+    await expect(stopRouting("b1", "Valid reason")).rejects.toEqual({
+      message: "We couldn't confirm that routing stopped. It is safe to try again.",
     });
   });
 });

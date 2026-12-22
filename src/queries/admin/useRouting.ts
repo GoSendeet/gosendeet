@@ -22,6 +22,7 @@ import {
   updateCompanyRoutingSettings,
   updateExternalProvider,
   sendFranchiseInvitation,
+  stopRouting,
   updateFranchiseStatus,
   type CompanyRoutingSettings,
   type ExternalProvider,
@@ -113,6 +114,14 @@ export const useAutoRoute = (bookingId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => autoRouteBooking(bookingId),
+    onSettled: () => refreshBooking(queryClient, bookingId),
+  });
+};
+
+export const useStopRouting = (bookingId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) => stopRouting(bookingId, reason),
     onSettled: () => refreshBooking(queryClient, bookingId),
   });
 };

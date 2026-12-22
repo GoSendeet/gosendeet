@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type {
   AuditChange,
+  BookingRouting,
   BranchLocation,
   ExclusionReason,
   FallbackReason,
@@ -194,7 +195,22 @@ export const AUDIT_ACTIONS: Record<RoutingAuditAction, string> = {
   TASK_DELETED: "Task deleted",
   FRANCHISE_FULFILMENT_FAILED: "Franchise could not fulfil",
   MANUAL_HANDOVER: "Manual handover",
+  ROUTING_STOPPED: "Automatic routing stopped",
 };
+
+/** Limits match StopRoutingRequest on the backend, which counts the trimmed reason. */
+export const STOP_REASON = { min: 5, max: 500 };
+
+export const stopReasonError = (reason: string): string | null => {
+  const length = reason.trim().length;
+  if (length === 0) return "Enter a reason.";
+  if (length < STOP_REASON.min) return `Enter at least ${STOP_REASON.min} characters.`;
+  if (length > STOP_REASON.max) return `Use at most ${STOP_REASON.max} characters.`;
+  return null;
+};
+
+export const isRoutingStopped = (routing: Pick<BookingRouting, "sessionStatus">) =>
+  routing.sessionStatus === "STOPPED";
 
 const UNKNOWN: Label & { description: string } = {
   label: "Unknown",
@@ -280,6 +296,9 @@ export const describeChange = ({ field, from, to }: AuditChange): string | null 
   }
   if (field === "reason") return FULFILMENT_FAILURES[to] ?? formatStatus(to) ?? null;
   if (field === "taskType") return `Task: ${formatStatus(to)}`;
+  if (field === "stopReason") return `Reason: ${to}`;
+  if (field === "previousState") return `Before: ${routingState(to).label}`;
+  if (field === "withdrawnOffers") return Number(to) > 0 ? `Offers withdrawn: ${to}` : null;
   if (field === "preservedTaskTypes" || field === "replacedTaskTypes") {
     if (to === "none") return null;
     const types = to.split("+").map((type) => formatStatus(type)).join(", ");
