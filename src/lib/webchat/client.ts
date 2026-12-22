@@ -163,6 +163,20 @@ export async function bookQuote(
   return data;
 }
 
+export async function selectQuote(
+  conversationId: string,
+  token: string,
+  messageId: string,
+  quoteId: string,
+): Promise<{ ok: boolean }> {
+  const { data } = await chatApi.post(
+    `/conversations/${conversationId}/quotes/${messageId}/select`,
+    { quoteId },
+    authHeader(token),
+  );
+  return data;
+}
+
 export async function confirmAddressFromPlace(
   conversationId: string,
   token: string,

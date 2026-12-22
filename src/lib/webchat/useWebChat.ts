@@ -9,6 +9,7 @@ import {
   getInstantQuotes,
   getStatus,
   listPackageTypes,
+  selectQuote,
   sendInteractiveSelection,
   sendText,
   sendVoiceNote,
@@ -61,6 +62,7 @@ export interface UseWebChatResult {
     receiverName: string;
     receiverPhone: string;
   }) => Promise<BookQuoteResult>;
+  selectQuote: (messageId: string, quoteId: string) => Promise<void>;
   emitTyping: () => void;
 }
 
@@ -248,9 +250,11 @@ export function useWebChat(open: boolean): UseWebChatResult {
     }) => {
       const token = tokenRef.current;
       if (!token || !conversationId) throw new Error("Chat is not ready yet");
-      return getInstantQuotes(conversationId, token, params);
+      const result = await getInstantQuotes(conversationId, token, params);
+      await resync();
+      return result;
     },
-    [conversationId],
+    [conversationId, resync],
   );
 
   const listPackageTypesCb = useCallback(async () => {
@@ -274,6 +278,16 @@ export function useWebChat(open: boolean): UseWebChatResult {
     [conversationId, resync],
   );
 
+  const selectQuoteCb = useCallback(
+    async (messageId: string, quoteId: string) => {
+      const token = tokenRef.current;
+      if (!token || !conversationId) throw new Error("Chat is not ready yet");
+      await selectQuote(conversationId, token, messageId, quoteId);
+      await resync();
+    },
+    [conversationId, resync],
+  );
+
   return {
     ready,
     error,
@@ -289,6 +303,7 @@ export function useWebChat(open: boolean): UseWebChatResult {
     getInstantQuotes: getInstantQuotesCb,
     listPackageTypes: listPackageTypesCb,
     bookQuote: bookQuoteCb,
+    selectQuote: selectQuoteCb,
     emitTyping,
   };
 }

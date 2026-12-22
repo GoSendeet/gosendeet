@@ -1,13 +1,21 @@
-import { CheckCircle2, CreditCard, LogIn, UserPlus } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import type {
+  AccountPromptPayload,
   BookQuoteResult,
   ChatListRow,
   ChatMessage,
+  ContactCapturePayload,
   InstantQuoteResult,
   PackageTypesResult,
+  PaymentLinkPayload,
+  QuoteFormResponse,
+  QuoteResultsPayload,
 } from "@/lib/webchat/types";
-import { markChatReturnPending } from "@/lib/preSigninChat";
-import QuoteFlow from "./QuoteFlow";
+import QuoteFormCard from "./QuoteFormCard";
+import QuoteResultsCard from "./QuoteResultsCard";
+import ContactCaptureCard from "./ContactCaptureCard";
+import PaymentLinkCard from "./PaymentLinkCard";
+import AccountPromptCard from "./AccountPromptCard";
 
 interface Props {
   message: ChatMessage;
@@ -27,6 +35,7 @@ interface Props {
     receiverName: string;
     receiverPhone: string;
   }) => Promise<BookQuoteResult>;
+  selectQuote: (messageId: string, quoteId: string) => Promise<void>;
 }
 
 export default function MessageBubble({
@@ -36,6 +45,7 @@ export default function MessageBubble({
   getInstantQuotes,
   listPackageTypes,
   bookQuote,
+  selectQuote,
 }: Props) {
   if (message.sender === "system") {
     return (
@@ -115,45 +125,56 @@ export default function MessageBubble({
             </div>
           )}
 
-          {message.content.paymentUrl && (
-            <a
-              href={message.content.paymentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#005b46] px-3.5 py-2 text-[13px] font-semibold text-white"
-            >
-              <CreditCard size={14} />
-              Pay now
-            </a>
-          )}
-
-          {message.content.signupUrl && (
-            <a
-              href={message.content.signupUrl}
-              onClick={markChatReturnPending}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#005b46] px-3.5 py-2 text-[13px] font-semibold text-white"
-            >
-              <UserPlus size={14} />
-              Sign up
-            </a>
-          )}
-
-          {message.content.loginUrl && (
-            <a
-              href={message.content.loginUrl}
-              onClick={markChatReturnPending}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#005b46] px-3.5 py-2 text-[13px] font-semibold text-white"
-            >
-              <LogIn size={14} />
-              Log in
-            </a>
-          )}
-
-          {message.content.showQuoteForm && (
-            <QuoteFlow
+          {message.content.interactive?.kind === "quote-form" && (
+            <QuoteFormCard
+              status={message.content.interactive.status}
+              response={message.content.interactive.response as QuoteFormResponse | undefined}
               getInstantQuotes={getInstantQuotes}
               listPackageTypes={listPackageTypes}
+            />
+          )}
+
+          {message.content.interactive?.kind === "quote-results" && (
+            <QuoteResultsCard
+              messageId={message.id}
+              status={message.content.interactive.status}
+              payload={message.content.interactive.payload as unknown as QuoteResultsPayload}
+              response={message.content.interactive.response as { quoteId?: string } | undefined}
+              selectQuote={selectQuote}
+              selecting={selecting}
+            />
+          )}
+
+          {message.content.interactive?.kind === "contact-capture" && (
+            <ContactCaptureCard
+              status={message.content.interactive.status}
+              payload={message.content.interactive.payload as unknown as ContactCapturePayload}
+              response={
+                message.content.interactive.response as
+                  | { receiverName?: string; receiverPhone?: string }
+                  | undefined
+              }
               bookQuote={bookQuote}
+              submitting={selecting}
+            />
+          )}
+
+          {message.content.interactive?.kind === "payment-link" && (
+            <PaymentLinkCard
+              status={message.content.interactive.status}
+              payload={message.content.interactive.payload as unknown as PaymentLinkPayload}
+              resolvedPayload={
+                message.content.interactive.resolvedPayload as
+                  | { status?: "paid" | "failed" }
+                  | undefined
+              }
+            />
+          )}
+
+          {message.content.interactive?.kind === "account-prompt" && (
+            <AccountPromptCard
+              status={message.content.interactive.status}
+              payload={message.content.interactive.payload as unknown as AccountPromptPayload}
             />
           )}
         </div>

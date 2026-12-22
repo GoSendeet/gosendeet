@@ -78,6 +78,7 @@ export default function ChatPanel({ open, onClose }: Props) {
               getInstantQuotes={chat.getInstantQuotes}
               listPackageTypes={chat.listPackageTypes}
               bookQuote={chat.bookQuote}
+              selectQuote={chat.selectQuote}
             />
           ))}
           {chat.agentTyping && (

@@ -20,21 +20,56 @@ export interface ChatListPayload {
   sections: ChatListSection[];
 }
 
+export type InteractiveKind =
+  | "quote-form"
+  | "quote-results"
+  | "contact-capture"
+  | "payment-link"
+  | "account-prompt";
+
+export interface QuoteFormResponse {
+  pickupLabel?: string;
+  dropoffLabel?: string;
+  packageTypeId?: string;
+  pickupDate?: string;
+  pickupTime?: string;
+}
+
+export interface QuoteResultsPayload {
+  quotes: QuoteOption[];
+  pickupLabel?: string;
+  dropoffLabel?: string;
+}
+
+export interface ContactCapturePayload {
+  selectedQuote: QuoteOption;
+  lastAttempt?: { receiverName?: string; receiverPhone?: string };
+}
+
+export interface PaymentLinkPayload {
+  authorizationUrl: string;
+  reference?: string;
+}
+
+export interface AccountPromptPayload {
+  signupUrl?: string;
+  loginUrl?: string;
+}
+
+export interface InteractiveEnvelope {
+  kind: InteractiveKind;
+  status: "active" | "resolved";
+  payload: Record<string, unknown>;
+  response?: Record<string, unknown>;
+  resolvedPayload?: Record<string, unknown>;
+}
+
 export interface ChatMessageContent {
   text?: string;
   list?: ChatListPayload;
-  paymentUrl?: string;
-  signupUrl?: string;
-  loginUrl?: string;
-  showQuoteForm?: boolean;
   mediaUrl?: string;
   mimeType?: string;
-  interactive?: {
-    type: string;
-    id: string;
-    title: string;
-    description?: string;
-  };
+  interactive?: InteractiveEnvelope;
 }
 
 export interface ChatMessage {
