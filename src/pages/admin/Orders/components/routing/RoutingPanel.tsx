@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { PaginationComponent } from "@/components/Pagination";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { FALLBACK_REASONS, routingState } from "@/lib/routing";
+import { FALLBACK_REASONS, isRoutingStopped, routingState } from "@/lib/routing";
 import { formatDateTime, formatStatus } from "@/lib/utils";
 import {
   AdminDataTable,
@@ -67,8 +67,13 @@ const columns: AdminDataTableColumn<BookingRouting>[] = [
       return (
         <>
           <StatusBadge className={state.className}>{state.label}</StatusBadge>
-          {b.routingState === "NEEDS_MANUAL_ASSIGNMENT" && b.fallbackReason && (
-            <p className="mt-1 text-xs text-neutral600">{FALLBACK_REASONS[b.fallbackReason]}</p>
+          {b.routingState === "NEEDS_MANUAL_ASSIGNMENT" && isRoutingStopped(b) ? (
+            <p className="mt-1 text-xs text-neutral600">Automatic routing stopped by an admin.</p>
+          ) : (
+            b.routingState === "NEEDS_MANUAL_ASSIGNMENT" &&
+            b.fallbackReason && (
+              <p className="mt-1 text-xs text-neutral600">{FALLBACK_REASONS[b.fallbackReason]}</p>
+            )
           )}
         </>
       );

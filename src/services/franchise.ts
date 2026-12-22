@@ -686,12 +686,26 @@ export const getPendingRoutingOffers = async (): Promise<RoutingOffer[]> => {
   }
 };
 
+export const OFFER_NO_LONGER_AVAILABLE =
+  "This offer can no longer be accepted or declined. It may have expired, been withdrawn or already been answered, or the booking may have changed. Contact GoSendeet if you think this is wrong.";
+
+/**
+ * The server answers 409, with no message, whenever it refuses to act on the offer: it expired, an admin withdrew it,
+ * it was already answered, its routing ended, or the booking changed. The message cannot say which, so it lists them.
+ */
+const throwOfferError = (error: unknown): never => {
+  if ((error as { response?: { status?: number } })?.response?.status === 409) {
+    throw { message: OFFER_NO_LONGER_AVAILABLE };
+  }
+  return throwApiError(error);
+};
+
 export const acceptRoutingOffer = async (offerId: string): Promise<RoutingOffer> => {
   try {
     const res = await api.post<RoutingOffer>(`/franchise/routing-offers/${offerId}/accept`);
     return res.data;
   } catch (error: unknown) {
-    return throwApiError(error);
+    return throwOfferError(error);
   }
 };
 
@@ -709,6 +723,6 @@ export const declineRoutingOffer = async ({
     );
     return res.data;
   } catch (error: unknown) {
-    return throwApiError(error);
+    return throwOfferError(error);
   }
 };

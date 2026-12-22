@@ -4,7 +4,12 @@ import { toast } from "sonner";
 
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
-import { manualAssignmentMessage, offerStatus, routingState } from "@/lib/routing";
+import {
+  isRoutingStopped,
+  manualAssignmentMessage,
+  offerStatus,
+  routingState,
+} from "@/lib/routing";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
 import { LoadError } from "@/pages/admin/components/routing/LoadError";
 import { StatusBadge } from "@/pages/admin/components/routing/StatusBadge";
@@ -15,6 +20,7 @@ import {
 } from "@/queries/admin/useRouting";
 import type { BookingRoutingDetail, RoutingOffer } from "@/services/routing";
 import AssignFranchiseDialog from "./AssignFranchiseDialog";
+import StopRoutingDialog from "./StopRoutingDialog";
 
 const CLOSED = ["COMPLETED", "CANCELLED"];
 
@@ -48,7 +54,9 @@ const OfferRow = ({ offer }: { offer: RoutingOffer }) => {
 
 const Details = ({ detail }: { detail: BookingRoutingDetail }) => {
   const [assignOpen, setAssignOpen] = useState(false);
-  const { routing, offers, globalEnabled, maxAttempts, canAutoRoute, assignmentBlocker } = detail;
+  const [stopOpen, setStopOpen] = useState(false);
+  const { routing, offers, globalEnabled, maxAttempts, canAutoRoute, assignmentBlocker, canStopRouting, stop } =
+    detail;
   const autoRoute = useAutoRoute(routing.bookingId);
   const dispatch = useDispatchFranchiseTasks(routing.bookingId);
 
@@ -56,17 +64,37 @@ const Details = ({ detail }: { detail: BookingRoutingDetail }) => {
   const pendingOffer = offers.find((offer) => offer.status === "PENDING");
   const needsDispatch = routing.routingState === "ASSIGNED_NOT_DISPATCHED";
   const closed = CLOSED.includes(routing.routingState);
+  const stopped = isRoutingStopped(routing);
   const busy = autoRoute.isPending || dispatch.isPending;
 
   return (
     <div className="space-y-5">
       <div>
         <StatusBadge className={state.className}>{state.label}</StatusBadge>
-        <p className="mt-2 text-sm text-neutral600">
-          {routing.routingState === "NEEDS_MANUAL_ASSIGNMENT" && routing.fallbackReason
-            ? manualAssignmentMessage(routing.fallbackReason, state.description)
-            : state.description}
-        </p>
+        {stopped && !closed ? (
+          <div role="status" className="mt-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm">
+            <p className="font-medium text-red-800">Automatic routing stopped</p>
+            <p className="mt-1 text-neutral600">
+              {stop
+                ? `Stopped by ${stop.stoppedBy ?? "an admin"} on ${formatDateTime(stop.stoppedAt)}.`
+                : "Stopped by an admin."}{" "}
+              {routing.routingState === "NEEDS_MANUAL_ASSIGNMENT"
+                ? "Assign a franchise manually."
+                : state.description}
+            </p>
+            {stop?.reason && (
+              <p className="mt-1 whitespace-pre-line break-words text-neutral600">
+                Reason: {stop.reason}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-neutral600">
+            {routing.routingState === "NEEDS_MANUAL_ASSIGNMENT" && routing.fallbackReason
+              ? manualAssignmentMessage(routing.fallbackReason, state.description)
+              : state.description}
+          </p>
+        )}
         {!globalEnabled && routing.routingState === "AWAITING_ROUTING" && (
           <p className="mt-1 text-sm text-neutral600">
             Automatic routing is paused, so this booking needs to be assigned manually.
@@ -121,7 +149,7 @@ const Details = ({ detail }: { detail: BookingRoutingDetail }) => {
             >
               {routing.companyId ? "Change franchise" : "Assign franchise"}
             </Button>
-            {canAutoRoute && (
+            {canAutoRoute && !stopped && (
               <Button
                 type="button"
                 size="sm"
@@ -138,6 +166,17 @@ const Details = ({ detail }: { detail: BookingRoutingDetail }) => {
                 {routing.routingState === "NEEDS_MANUAL_ASSIGNMENT"
                   ? "Try automatic routing again"
                   : "Start automatic routing"}
+              </Button>
+            )}
+            {canStopRouting && !stopped && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setStopOpen(true)}
+              >
+                Stop automatic routing
               </Button>
             )}
           </div>
@@ -161,6 +200,15 @@ const Details = ({ detail }: { detail: BookingRoutingDetail }) => {
           <p className="text-sm text-neutral600">This booking has not been offered to any franchise.</p>
         )}
       </div>
+
+      {stopOpen && (
+        <StopRoutingDialog
+          bookingId={routing.bookingId}
+          trackingNumber={routing.trackingNumber}
+          pendingOfferCompany={pendingOffer?.companyName ?? null}
+          onClose={() => setStopOpen(false)}
+        />
+      )}
 
       {assignOpen && (
         <AssignFranchiseDialog

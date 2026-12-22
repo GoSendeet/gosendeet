@@ -83,7 +83,16 @@ export type RoutingAuditAction =
   | "TASKS_UNASSIGNED"
   | "TASK_DELETED"
   | "FRANCHISE_FULFILMENT_FAILED"
-  | "MANUAL_HANDOVER";
+  | "MANUAL_HANDOVER"
+  | "ROUTING_STOPPED";
+
+/** STOPPED: an admin stopped automatic routing on purpose. MANUAL_FALLBACK: routing gave up by itself. */
+export type RoutingSessionStatus =
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "MANUAL_FALLBACK"
+  | "CANCELLED"
+  | "STOPPED";
 
 /** Who made a change: a signed-in user, an API client, or someone using a company's dispatch link. */
 export type RoutingAuditActorType = "USER" | "API_CLIENT" | "DISPATCH_LINK";
@@ -115,6 +124,8 @@ export type BookingRouting = {
   deliveryState: string | null;
   attemptCount: number;
   fallbackReason: FallbackReason | null;
+  /** Null when the booking has never been routed. */
+  sessionStatus: RoutingSessionStatus | null;
 };
 
 export type RoutingOffer = {
@@ -135,6 +146,25 @@ export type BookingRoutingDetail = {
   canAutoRoute: boolean;
   assignmentBlocker: string | null;
   offers: RoutingOffer[];
+  canStopRouting: boolean;
+  /** Set when an admin stopped automatic routing. */
+  stop: RoutingStop | null;
+};
+
+export type RoutingStop = {
+  stoppedAt: string;
+  /** Null if that admin's account no longer exists. */
+  stoppedBy: string | null;
+  reason: string | null;
+  withdrawnOffers: number | null;
+  previousState: string | null;
+};
+
+export type StopRoutingResult = {
+  bookingId: string;
+  previousState: string | null;
+  withdrawnOffers: number;
+  alreadyStopped: boolean;
 };
 
 export type FranchiseRouting = {
@@ -275,6 +305,18 @@ export const autoRouteBooking = async (
     return (await api.post(`/bookings/${bookingId}/auto-route`)).data;
   } catch (error: unknown) {
     return throwApiError(error, "Unable to start automatic routing");
+  }
+};
+
+/** The message says whether this request stopped routing or it had already been stopped. */
+export const stopRouting = async (
+  bookingId: string,
+  reason: string,
+): Promise<{ message: string; data: StopRoutingResult }> => {
+  try {
+    return (await api.post(`/bookings/${bookingId}/stop-routing`, { reason: reason.trim() })).data;
+  } catch (error: unknown) {
+    return throwApiError(error, "We couldn't confirm that routing stopped. It is safe to try again.");
   }
 };
 

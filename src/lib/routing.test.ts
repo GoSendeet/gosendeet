@@ -5,7 +5,9 @@ import {
   areaLabel,
   automaticOfferStatus,
   branchLocation,
+  AUDIT_ACTIONS,
   describeChange,
+  isRoutingStopped,
   manualAssignmentMessage,
   describeProcessResult,
   exclusionReason,
@@ -17,6 +19,7 @@ import {
   routeLabel,
   routingConfigSchema,
   routingState,
+  stopReasonError,
 } from "./routing";
 
 const config = {
@@ -296,6 +299,41 @@ describe("service area labels", () => {
   it("describes a radius change in the history", () => {
     expect(describeChange({ field: "serviceRadiusKm", from: "30", to: "45" })).toBe(
       "Service radius (km): 30 → 45",
+    );
+  });
+});
+
+describe("stopping automatic routing", () => {
+  it.each([
+    ["", "Enter a reason."],
+    ["    ", "Enter a reason."],
+    [" abcd ", "Enter at least 5 characters."],
+    ["x".repeat(501), "Use at most 500 characters."],
+  ])("refuses the reason %j", (reason, message) => {
+    expect(stopReasonError(reason)).toBe(message);
+  });
+
+  it.each(["abcde", `  ${"x".repeat(500)}  `, "Customer, wants=courier X -> ops"])(
+    "accepts the reason %j, counting it trimmed",
+    (reason) => {
+      expect(stopReasonError(reason)).toBeNull();
+    },
+  );
+
+  it("tells a stopped session apart from routing that gave up", () => {
+    expect(isRoutingStopped({ sessionStatus: "STOPPED" })).toBe(true);
+    expect(isRoutingStopped({ sessionStatus: "MANUAL_FALLBACK" })).toBe(false);
+    expect(isRoutingStopped({ sessionStatus: null })).toBe(false);
+  });
+
+  it("labels the stop in the routing history, keeping the admin's reason whole", () => {
+    expect(AUDIT_ACTIONS.ROUTING_STOPPED).toBe("Automatic routing stopped");
+    expect(describeChange({ field: "previousState", from: null, to: "OFFER_PENDING" })).toBe("Before: Offer sent");
+    expect(describeChange({ field: "withdrawnOffers", from: null, to: "1" })).toBe("Offers withdrawn: 1");
+    expect(describeChange({ field: "withdrawnOffers", from: null, to: "0" })).toBeNull();
+    expect(describeChange({ field: "previousFallbackReason", from: null, to: "NO_ELIGIBLE_FRANCHISE" })).toBeNull();
+    expect(describeChange({ field: "stopReason", from: null, to: "Customer, wants=courier X" })).toBe(
+      "Reason: Customer, wants=courier X",
     );
   });
 });

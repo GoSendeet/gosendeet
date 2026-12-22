@@ -40,6 +40,7 @@ const booking = {
   deliveryState: "Oyo",
   attemptCount: 1,
   fallbackReason: "NO_ELIGIBLE_FRANCHISE",
+  sessionStatus: "MANUAL_FALLBACK",
 };
 const detail = {
   routing: booking,
@@ -47,6 +48,8 @@ const detail = {
   maxAttempts: 5,
   canAutoRoute: true,
   assignmentBlocker: null,
+  canStopRouting: true,
+  stop: null,
   offers: [
     {
       companyId: "c9",
@@ -366,6 +369,123 @@ describe("franchise routing administration", { defaultCommandTimeout: 15000 }, (
       cy.contains("Assigned to Swift Riders and dispatched").should("be.visible");
       cy.contains("button", "Change franchise").should("be.visible");
       cy.get("@assign.all").should("have.length", 2);
+    });
+
+    describe("stopping automatic routing", () => {
+      const REASON = "Customer wants Swift Riders, see ticket #42";
+      const pendingOffer = {
+        companyId: SWIFT, companyName: "Swift Riders", rank: 2, status: "PENDING",
+        offeredAt: "2026-01-02T10:05:00", expiresAt: "2099-01-02T10:09:00", respondedAt: null, declineReason: null,
+      };
+      const offerPending = {
+        ...detail, canAutoRoute: false,
+        routing: { ...booking, routingState: "OFFER_PENDING", fallbackReason: null, sessionStatus: "IN_PROGRESS", attemptCount: 2 },
+        offers: [pendingOffer, ...detail.offers],
+      };
+      const stopped = {
+        ...offerPending, canStopRouting: false,
+        routing: { ...offerPending.routing, routingState: "NEEDS_MANUAL_ASSIGNMENT", sessionStatus: "STOPPED" },
+        offers: [{ ...pendingOffer, status: "WITHDRAWN", respondedAt: "2026-01-02T10:06:00" }, ...detail.offers],
+        stop: { stoppedAt: "2026-01-02T10:06:00", stoppedBy: "ops-ada", reason: REASON, withdrawnOffers: 1, previousState: "OFFER_PENDING" },
+      };
+
+      it("asks for a reason, warns about the open offer, then shows the stop and keeps manual assignment", () => {
+        cy.intercept("GET", `${API}/admin/routing/bookings/${BOOKING}`, ok(offerPending));
+        cy.intercept("POST", `${API}/bookings/${BOOKING}/stop-routing`, (req) => {
+          expect(req.body).to.deep.equal({ reason: REASON });
+          req.reply({ delay: 300, ...ok({ bookingId: BOOKING, previousState: "OFFER_PENDING", withdrawnOffers: 1, alreadyStopped: false },
+            "Automatic routing stopped. The booking is waiting for a manual assignment.") });
+        }).as("stop");
+        openOrder();
+        cy.contains("button", "Stop automatic routing").click();
+        cy.contains('[role="dialog"]', "The open offer to Swift Riders will be withdrawn").should("be.visible");
+        cy.contains('[role="dialog"] button', "Stop routing").click();
+        cy.contains('[role="dialog"]', "Enter a reason.").should("be.visible");
+        cy.get("#stopReason").type("  abc ");
+        cy.contains('[role="dialog"]', "Enter at least 5 characters.").should("be.visible");
+        cy.contains('[role="dialog"]', "3/500").should("be.visible");
+        cy.contains('[role="dialog"] button', "Stop routing").should("be.disabled");
+        cy.get("@stop.all").should("have.length", 0);
+
+        cy.get("#stopReason").clear().type(`  ${REASON}  `);
+        cy.contains('[role="dialog"]', `${REASON.length}/500`).should("be.visible");
+        cy.intercept("GET", `${API}/admin/routing/bookings/${BOOKING}`, ok(stopped));
+        cy.contains('[role="dialog"] button', "Stop routing").click();
+        cy.wait("@stop");
+        cy.contains("Automatic routing stopped. The booking is waiting for a manual assignment.").should("be.visible");
+        cy.get('[role="dialog"]').should("not.exist");
+
+        cy.contains('[role="status"]', "Automatic routing stopped")
+          .should("contain", "Stopped by ops-ada on")
+          .and("contain", `Reason: ${REASON}`)
+          .and("contain", "Assign a franchise manually.");
+        cy.contains("li", "Swift Riders").should("contain", "Withdrawn by admin");
+        cy.contains("button", "Assign franchise").should("be.enabled");
+        cy.contains("button", "Stop automatic routing").should("not.exist");
+        cy.contains("button", "Try automatic routing again").should("not.exist");
+        cy.contains("button", "Start automatic routing").should("not.exist");
+        cy.get("@stop.all").should("have.length", 1);
+      });
+
+      it("keeps the dialog open and explains a refused stop", () => {
+        cy.intercept("GET", `${API}/admin/routing/bookings/${BOOKING}`, ok(offerPending));
+        cy.intercept("POST", `${API}/bookings/${BOOKING}/stop-routing`, {
+          statusCode: 422, body: { success: false, message: "Booking is already assigned to a franchise", data: null },
+        }).as("stop");
+        openOrder();
+        cy.contains("button", "Stop automatic routing").click();
+        cy.get("#stopReason").type(REASON);
+        cy.contains('[role="dialog"] button', "Stop routing").click();
+        cy.wait("@stop");
+        cy.contains('[role="dialog"] [role="alert"]', "Booking is already assigned to a franchise").should("be.visible");
+        cy.contains('[role="dialog"] button', "Cancel").click();
+        cy.get('[role="dialog"]').should("not.exist");
+      });
+
+      it("does not offer stopping when the booking cannot be stopped", () => {
+        cy.intercept("GET", `${API}/admin/routing/bookings/${BOOKING}`, ok({ ...detail, canStopRouting: false }));
+        openOrder();
+        cy.contains("button", "Try automatic routing again").should("be.visible");
+        cy.contains("button", "Stop automatic routing").should("not.exist");
+      });
+
+      it("keeps the stop history but does not ask for an assignment once the booking has franchise work", () => {
+        cy.intercept("GET", `${API}/admin/routing/bookings/${BOOKING}`, ok({
+          ...stopped,
+          routing: { ...stopped.routing, routingState: "MANUAL_DISPATCH" },
+          assignmentBlocker: "Booking already has tasks. Manage them from the task board.",
+        }));
+        openOrder();
+        cy.contains('[role="status"]', "Automatic routing stopped")
+          .should("contain", "Stopped by ops-ada on")
+          .and("contain", `Reason: ${REASON}`)
+          .and("contain", "Tasks were created by hand, so automatic routing will not touch this booking.")
+          .and("not.contain", "Assign a franchise manually.");
+        cy.contains("Booking already has tasks. Manage them from the task board.").should("be.visible");
+        cy.contains("button", "Try automatic routing again").should("not.exist");
+      });
+
+      it("marks stopped bookings in the list and explains the stop in the routing history", () => {
+        cy.intercept("GET", `${API}/admin/routing/bookings?*`, ok(page([stopped.routing])));
+        openList();
+        cy.contains("Automatic routing stopped by an admin.").should("be.visible");
+        cy.contains("No franchise was eligible for this booking.").should("not.exist");
+
+        cy.intercept("GET", `${API}/admin/routing/audit-logs*`, ok(page([{
+          id: "s1", action: "ROUTING_STOPPED", createdAt: "2026-01-02T10:06:00", actorName: "ops-ada", actorType: "USER",
+          bookingId: BOOKING, trackingNumber: "GSD-1", companyId: null, companyName: null, previousCompanyName: null,
+          changes: [
+            { field: "previousState", from: null, to: "OFFER_PENDING" },
+            { field: "withdrawnOffers", from: null, to: "1" },
+            { field: "stopReason", from: null, to: "Wrong area, re-quote: price=old" },
+          ],
+        }])));
+        visit("/admin-dashboard", { adminTab: "settings", settingsTab: "routing" });
+        cy.contains("Automatic routing stopped").should("be.visible");
+        cy.contains("Before: Offer sent").should("be.visible");
+        cy.contains("Offers withdrawn: 1").should("be.visible");
+        cy.contains("Reason: Wrong area, re-quote: price=old").should("be.visible");
+      });
     });
 
     it("explains why a booking cannot be assigned", () => {
@@ -704,6 +824,31 @@ describe("franchise partner settings", { defaultCommandTimeout: 15000 }, () => {
     cy.contains("Your profile has not been set up yet", { timeout: 90000 }).should("be.visible");
     cy.get("#branch-address").should("not.exist");
     cy.contains("button", "Save Changes").should("not.exist");
+  });
+
+  it("says an offer can no longer be answered when it was withdrawn, and drops it from the list", () => {
+    const offer = {
+      id: "o1", routingSessionId: "s1", companyId: SWIFT, offerRank: 1, offeredAt: "2026-01-02T10:00:00",
+      expiresAt: "2099-01-02T10:04:00", status: "PENDING", trackingNumber: "GSD-1",
+      pickupLocation: "Ring Road, Ibadan", destination: "Dugbe, Ibadan",
+    };
+    let withdrawn = false;
+    cy.intercept("GET", `${API}/franchise/routing-offers`, (req) => req.reply({ body: withdrawn ? [] : [offer] }));
+    cy.intercept("POST", `${API}/franchise/routing-offers/o1/accept`, (req) => {
+      withdrawn = true;
+      req.reply({ statusCode: 409, body: "" });
+    }).as("accept");
+    // The dashboard around the offers reads these as plain JSON, not the { data } wrapper of the catch-all stub.
+    cy.intercept("GET", `${API}/franchise/dashboard/activity*`, { body: [] });
+    cy.intercept("GET", `${API}/franchise/dashboard/summary*`, { body: {} });
+    visit("/franchise", { userId: "partner-1" }, "partner");
+    cy.contains("#GSD-1", { timeout: 90000 }).should("be.visible");
+    cy.contains("button", "Accept").click();
+    cy.wait("@accept");
+    cy.contains("This offer can no longer be accepted or declined. It may have expired, been withdrawn or already been answered, or the booking may have changed. Contact GoSendeet if you think this is wrong.")
+      .should("be.visible");
+    cy.contains("status code 409").should("not.exist");
+    cy.contains("#GSD-1").should("not.exist");
   });
 
   it("shows the branch address read-only and never sends it", () => {

@@ -26,6 +26,8 @@ export const useAcceptRoutingOffer = () => {
     },
     onError: (error: { message?: string }) => {
       toast.error(error.message ?? "Could not accept offer. It may have expired.");
+      // An offer that is no longer open drops out of the list now rather than at the next poll.
+      queryClient.invalidateQueries({ queryKey: pendingRoutingOffersKey });
     },
   });
 };
@@ -41,6 +43,7 @@ export const useDeclineRoutingOffer = () => {
     },
     onError: (error: { message?: string }) => {
       toast.error(error.message ?? "Could not decline offer.");
+      queryClient.invalidateQueries({ queryKey: pendingRoutingOffersKey });
     },
   });
 };
