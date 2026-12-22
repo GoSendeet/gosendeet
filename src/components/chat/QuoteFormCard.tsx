@@ -2,26 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { Autocomplete } from "@react-google-maps/api";
 import {
   ChevronDown,
-  CreditCard,
   Loader2,
-  LogIn,
   MapPin,
   Navigation,
   Package,
   Search,
   Sparkles,
-  UserPlus,
 } from "lucide-react";
 import type {
-  BookQuoteResult,
   InstantQuoteResult,
   PackageTypeOption,
   PackageTypesResult,
-  QuoteOption,
+  QuoteFormResponse,
 } from "@/lib/webchat/types";
-import { markChatReturnPending } from "@/lib/preSigninChat";
 
 interface Props {
+  status: "active" | "resolved";
+  response?: QuoteFormResponse;
   getInstantQuotes: (params: {
     pickupPlaceId: string;
     dropoffPlaceId: string;
@@ -31,29 +28,15 @@ interface Props {
     weight?: string;
   }) => Promise<InstantQuoteResult>;
   listPackageTypes: () => Promise<PackageTypesResult>;
-  bookQuote: (params: {
-    quoteId: string;
-    receiverName: string;
-    receiverPhone: string;
-  }) => Promise<BookQuoteResult>;
 }
-
-type Step = "form" | "results" | "contact" | "payment";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function formatPrice(quote: QuoteOption): string {
-  const total = Number(quote.courierCost) + quote.serviceCharge;
-  return `${quote.currency} ${total.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-}
-
-export default function QuoteFlow({ getInstantQuotes, listPackageTypes, bookQuote }: Props) {
-  const [step, setStep] = useState<Step>("form");
+export default function QuoteFormCard({ status, response, getInstantQuotes, listPackageTypes }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [needsAccount, setNeedsAccount] = useState(false);
 
   const pickupRef = useRef<google.maps.places.Autocomplete | null>(null);
   const dropoffRef = useRef<google.maps.places.Autocomplete | null>(null);
@@ -75,12 +58,25 @@ export default function QuoteFlow({ getInstantQuotes, listPackageTypes, bookQuot
     });
   }, [packageOpen, packageTypesLoaded, listPackageTypes]);
 
-  const [quotes, setQuotes] = useState<QuoteOption[]>([]);
-  const [routeLabel, setRouteLabel] = useState<{ pickup?: string; dropoff?: string }>({});
-  const [selectedQuote, setSelectedQuote] = useState<QuoteOption | null>(null);
-  const [receiverName, setReceiverName] = useState("");
-  const [receiverPhone, setReceiverPhone] = useState("");
-  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
+  if (status === "resolved") {
+    return (
+      <div className="mt-2 flex flex-col gap-1.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3 opacity-75">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#101b22]">
+          <Sparkles size={14} className="text-[#005b46]" />
+          Quote request
+        </p>
+        <p className="text-[12px] text-[#5b6b66]">
+          {response?.pickupLabel ?? "Pickup"} → {response?.dropoffLabel ?? "Drop-off"}
+        </p>
+        {(response?.pickupDate || response?.pickupTime) && (
+          <p className="text-[11px] text-[#8a938f]">
+            {response?.pickupDate}
+            {response?.pickupTime ? ` · ${response.pickupTime === "10:00" ? "Morning" : "Afternoon"}` : ""}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   const handleGetQuotes = async () => {
     if (!pickupPlace || !dropoffPlace) return;
@@ -101,186 +97,13 @@ export default function QuoteFlow({ getInstantQuotes, listPackageTypes, bookQuot
       }
       if (!result.data?.length) {
         setError("No couriers are available for this route and date yet. Try a different date.");
-        return;
       }
-      setQuotes(result.data);
-      setRouteLabel({ pickup: result.pickupLabel, dropoff: result.dropoffLabel });
-      setStep("results");
     } catch {
       setError("Could not fetch quotes. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
-
-  const handleBook = async () => {
-    if (!selectedQuote) return;
-    const phone = receiverPhone.trim();
-    if (!receiverName.trim() || phone.length !== 11) {
-      setError("Enter the receiver's full name and an 11-digit phone number.");
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    setNeedsAccount(false);
-    try {
-      const result = await bookQuote({
-        quoteId: selectedQuote.id,
-        receiverName: receiverName.trim(),
-        receiverPhone: phone,
-      });
-      if (!result.ok) {
-        if (result.actionHint === "onboarding-user" || result.missingFields?.includes("sendeetId")) {
-          setNeedsAccount(true);
-        } else {
-          setError(result.message ?? "Could not start this booking. Please try again.");
-        }
-        return;
-      }
-      if (result.data?.authorizationUrl) {
-        setPaymentUrl(result.data.authorizationUrl);
-        setStep("payment");
-      } else {
-        setError("Booking started, but no payment link came back. Please try again.");
-      }
-    } catch {
-      setError("Could not start this booking. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (step === "payment") {
-    return (
-      <div className="mt-2 flex flex-col gap-2 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3">
-        <p className="text-[13px] font-semibold text-[#101b22]">Almost there!</p>
-        <p className="text-[12px] text-[#5b6b66]">
-          Complete payment to confirm your booking with {selectedQuote?.courierName}.
-        </p>
-        {paymentUrl && (
-          <a
-            href={paymentUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#005b46] px-3.5 py-2 text-[13px] font-semibold text-white"
-          >
-            <CreditCard size={14} />
-            Pay now
-          </a>
-        )}
-      </div>
-    );
-  }
-
-  if (step === "contact" && selectedQuote) {
-    return (
-      <div className="mt-2 flex flex-col gap-2.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3">
-        <p className="text-[13px] font-semibold text-[#101b22]">
-          Who's receiving this delivery?
-        </p>
-        <p className="text-[12px] text-[#5b6b66]">
-          {selectedQuote.courierName} · {formatPrice(selectedQuote)}
-        </p>
-        <input
-          type="text"
-          value={receiverName}
-          onChange={(event) => setReceiverName(event.target.value)}
-          placeholder="Receiver's full name"
-          className="w-full rounded-lg border border-[#d7e4df] px-3 py-2 text-sm outline-none focus:border-[#005b46]"
-        />
-        <input
-          type="tel"
-          value={receiverPhone}
-          onChange={(event) => setReceiverPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
-          placeholder="Receiver's phone number"
-          className="w-full rounded-lg border border-[#d7e4df] px-3 py-2 text-sm outline-none focus:border-[#005b46]"
-        />
-        {error && <p className="text-xs text-red-600">{error}</p>}
-        {needsAccount && (
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-[#5b6b66]">
-              You'll need a Sendeet account to complete this booking — sign up if you're new, or log in if you already have one from a previous visit.
-            </p>
-            <div className="flex gap-2">
-              <a
-                href="/signup?ref=chat"
-                onClick={markChatReturnPending}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#005b46] py-2 text-[13px] font-semibold text-white"
-              >
-                <UserPlus size={14} />
-                Sign up
-              </a>
-              <a
-                href="/signin?ref=chat"
-                onClick={markChatReturnPending}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#005b46] py-2 text-[13px] font-semibold text-[#005b46]"
-              >
-                <LogIn size={14} />
-                Log in
-              </a>
-            </div>
-          </div>
-        )}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => { setStep("results"); setError(null); setNeedsAccount(false); }}
-            className="rounded-full px-3 py-2 text-[13px] font-medium text-[#5b6b66] hover:bg-[#eef1f0]"
-          >
-            Back
-          </button>
-          {!needsAccount && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handleBook()}
-              className="flex-1 rounded-full bg-[#005b46] py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {submitting ? "Booking…" : "Confirm booking"}
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (step === "results") {
-    return (
-      <div className="mt-2 flex flex-col gap-2 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3">
-        <p className="text-[12px] text-[#5b6b66]">
-          {routeLabel.pickup} → {routeLabel.dropoff}
-        </p>
-        {quotes.map((quote) => (
-          <button
-            key={quote.id}
-            type="button"
-            onClick={() => { setSelectedQuote(quote); setStep("contact"); setError(null); }}
-            className="flex w-full items-center justify-between rounded-xl border border-[#d7e4df] bg-white px-3 py-2.5 text-left transition hover:border-[#005b46]"
-          >
-            <span className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[#101b22]">
-                {quote.courierName}
-                {quote.isCheapest && (
-                  <span className="rounded-full bg-[#e3f8ee] px-1.5 py-0.5 text-[10px] font-medium text-[#005b46]">
-                    Cheapest
-                  </span>
-                )}
-                {quote.isFastest && (
-                  <span className="rounded-full bg-[#eaf5ff] px-1.5 py-0.5 text-[10px] font-medium text-[#0b6bcb]">
-                    Fastest
-                  </span>
-                )}
-              </span>
-              <span className="text-[11px] text-[#8a938f]">
-                Est. delivery {new Date(quote.estimatedDeliveryDate).toLocaleDateString()}
-              </span>
-            </span>
-            <span className="text-[13px] font-semibold text-[#005b46]">{formatPrice(quote)}</span>
-          </button>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div className="mt-2 flex flex-col gap-2 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3">
