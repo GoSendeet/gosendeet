@@ -50,7 +50,11 @@ export default function ContactCaptureCard({ status, payload, response, bookQuot
         receiverName: receiverName.trim(),
         receiverPhone: phone,
       });
-      if (!result.ok && result.actionHint !== "onboarding-user" && !result.missingFields?.includes("sendeetId")) {
+      const handledElsewhere =
+        result.actionHint === "onboarding-user" ||
+        result.missingFields?.includes("sendeetId") ||
+        result.missingFields?.includes("senderPhoneNumber");
+      if (!result.ok && !handledElsewhere) {
         setError(result.message ?? "Could not start this booking. Please try again.");
       }
     } catch {

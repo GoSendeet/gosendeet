@@ -16,6 +16,7 @@ import QuoteResultsCard from "./QuoteResultsCard";
 import ContactCaptureCard from "./ContactCaptureCard";
 import PaymentLinkCard from "./PaymentLinkCard";
 import AccountPromptCard from "./AccountPromptCard";
+import SenderPhonePromptCard from "./SenderPhonePromptCard";
 
 interface Props {
   message: ChatMessage;
@@ -36,6 +37,7 @@ interface Props {
     receiverPhone: string;
   }) => Promise<BookQuoteResult>;
   selectQuote: (messageId: string, quoteId: string) => Promise<void>;
+  submitSenderPhone: (senderPhone: string) => Promise<BookQuoteResult>;
 }
 
 export default function MessageBubble({
@@ -46,6 +48,7 @@ export default function MessageBubble({
   listPackageTypes,
   bookQuote,
   selectQuote,
+  submitSenderPhone,
 }: Props) {
   if (message.sender === "system") {
     return (
@@ -175,6 +178,19 @@ export default function MessageBubble({
             <AccountPromptCard
               status={message.content.interactive.status}
               payload={message.content.interactive.payload as unknown as AccountPromptPayload}
+            />
+          )}
+
+          {message.content.interactive?.kind === "sender-phone-prompt" && (
+            <SenderPhonePromptCard
+              status={message.content.interactive.status}
+              response={
+                message.content.interactive.response as
+                  | { senderPhone?: string }
+                  | undefined
+              }
+              submitSenderPhone={submitSenderPhone}
+              submitting={selecting}
             />
           )}
         </div>
