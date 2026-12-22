@@ -79,6 +79,7 @@ export default function ChatPanel({ open, onClose }: Props) {
               listPackageTypes={chat.listPackageTypes}
               bookQuote={chat.bookQuote}
               selectQuote={chat.selectQuote}
+              submitSenderPhone={chat.submitSenderPhone}
             />
           ))}
           {chat.agentTyping && (

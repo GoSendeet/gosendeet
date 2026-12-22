@@ -1,13 +1,17 @@
 import { useState } from "react";
 import DashboardNavbar from "@/components/DashboardNavbar";
 import DashboardFooter from "@/components/DashboardFooter";
-import { Outlet } from "react-router-dom";
+import { Outlet, useSearchParams } from "react-router-dom";
 import ChatPanel from "@/components/chat/ChatPanel";
 import ChatLauncherButton from "@/components/chat/ChatLauncherButton";
 
 const DashboardLayout = () => {
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<string>(
-    () => sessionStorage.getItem("dashboardTab") || "overview",
+    () =>
+      searchParams.get("tab") ||
+      sessionStorage.getItem("dashboardTab") ||
+      "overview",
   );
   const [chatOpen, setChatOpen] = useState(false);
 

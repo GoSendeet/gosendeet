@@ -10,6 +10,7 @@ import {
   getStatus,
   listPackageTypes,
   selectQuote,
+  submitSenderPhone,
   sendInteractiveSelection,
   sendText,
   sendVoiceNote,
@@ -63,6 +64,7 @@ export interface UseWebChatResult {
     receiverPhone: string;
   }) => Promise<BookQuoteResult>;
   selectQuote: (messageId: string, quoteId: string) => Promise<void>;
+  submitSenderPhone: (senderPhone: string) => Promise<BookQuoteResult>;
   emitTyping: () => void;
 }
 
@@ -288,6 +290,17 @@ export function useWebChat(open: boolean): UseWebChatResult {
     [conversationId, resync],
   );
 
+  const submitSenderPhoneCb = useCallback(
+    async (senderPhone: string) => {
+      const token = tokenRef.current;
+      if (!token || !conversationId) throw new Error("Chat is not ready yet");
+      const result = await submitSenderPhone(conversationId, token, senderPhone);
+      await resync();
+      return result;
+    },
+    [conversationId, resync],
+  );
+
   return {
     ready,
     error,
@@ -304,6 +317,7 @@ export function useWebChat(open: boolean): UseWebChatResult {
     listPackageTypes: listPackageTypesCb,
     bookQuote: bookQuoteCb,
     selectQuote: selectQuoteCb,
+    submitSenderPhone: submitSenderPhoneCb,
     emitTyping,
   };
 }

@@ -25,7 +25,8 @@ export type InteractiveKind =
   | "quote-results"
   | "contact-capture"
   | "payment-link"
-  | "account-prompt";
+  | "account-prompt"
+  | "sender-phone-prompt";
 
 export interface QuoteFormResponse {
   pickupLabel?: string;
