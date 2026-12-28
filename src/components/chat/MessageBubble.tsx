@@ -178,6 +178,11 @@ export default function MessageBubble({
             <AccountPromptCard
               status={message.content.interactive.status}
               payload={message.content.interactive.payload as unknown as AccountPromptPayload}
+              resolvedPayload={
+                message.content.interactive.resolvedPayload as
+                  | { superseded?: boolean }
+                  | undefined
+              }
             />
           )}
 
@@ -187,6 +192,11 @@ export default function MessageBubble({
               response={
                 message.content.interactive.response as
                   | { senderPhone?: string }
+                  | undefined
+              }
+              resolvedPayload={
+                message.content.interactive.resolvedPayload as
+                  | { superseded?: boolean }
                   | undefined
               }
               submitSenderPhone={submitSenderPhone}

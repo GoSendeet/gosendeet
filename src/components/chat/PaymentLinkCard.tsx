@@ -4,10 +4,18 @@ import type { PaymentLinkPayload } from "@/lib/webchat/types";
 interface Props {
   status: "active" | "resolved";
   payload: PaymentLinkPayload;
-  resolvedPayload?: { status?: "paid" | "failed" };
+  resolvedPayload?: { status?: "paid" | "failed"; superseded?: boolean };
 }
 
 export default function PaymentLinkCard({ status, payload, resolvedPayload }: Props) {
+  if (status === "resolved" && resolvedPayload?.superseded) {
+    return (
+      <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3 opacity-60">
+        <p className="text-[13px] text-[#5b6b66]">A newer payment link replaced this one.</p>
+      </div>
+    );
+  }
+
   if (status === "resolved" && resolvedPayload?.status === "paid") {
     return (
       <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3">

@@ -10,6 +10,64 @@ detail — root causes found and confirmed by reading the actual code — but
 **no code has been written for it yet**. This file is the handoff for a future
 session to implement from.
 
+## ⚠️ First thing to fix next session (found 2026-12-22, staging retest)
+
+**Check phone-on-file *before* showing the receiver-details (contact-capture)
+form, not after a failed booking attempt — avoid the "sender-phone rabbit
+hole."**
+
+The `sender-phone-prompt` card (gosendeet-backend #227, whatsapp-agent PR #1,
+gosendeet #172/#173) only appears *after* `initiateBooking` already failed
+once with `missingFields: ['senderPhoneNumber']`. In staging testing this
+produces a confusing sequence: contact-capture's own "More information is
+required before this booking can be created." error flashes first, then the
+sender-phone-prompt card appears below it looking like an unrelated
+follow-up. If the user then replies in the main chat box instead of the
+card's own input (an easy mistake in a chat UI), the conversation can spiral
+into the free-text AI re-asking for every booking field from scratch (see
+the two related AI gaps below — same retest, same session).
+
+**The fix:** at the point contact-capture is (re-)shown to an already-linked
+user — `selectQuote`'s handler, and specifically the retry render right
+after a sign-in round trip inside `bookQuote` in `webchat.controller.ts` —
+check whether the phone is already known (it will be, once
+gosendeet-backend #227 is live and merged: `profile.phoneNumber` from
+`verifyLinkToken`, or already sitting in
+`BookingDraft.contacts.senderPhoneNumber` from a prior
+`patchSenderContacts` run in `webchat-session.service.ts`). If it's still
+missing, add a `senderPhone` input directly to the *same* contact-capture
+form (not a separate card/round-trip) and submit it together with
+receiverName/receiverPhone in one `bookQuote` call. This removes the
+failed-attempt-then-prompt sequence entirely for the common case (someone
+already signed in by the time contact-capture renders).
+
+For a guest who isn't signed in yet when contact-capture first renders, the
+phone status genuinely isn't knowable until after they sign in — so the
+existing fallback (sender-phone-prompt, shown only if still missing after
+the authenticated retry) stays as the backstop for that one case; it just
+stops being the *common* path. Keep the `sender-phone-prompt` card and
+`POST /conversations/:id/sender-phone` endpoint either way — nothing about
+them was wrong, just the sequencing of when the check happens relative to
+showing the form.
+
+**Two more gaps found in the same retest — lower priority, larger scope, not
+yet scheduled:**
+- `agentService.ts`'s free-text AI path (`handleIncomingMessage`) never sets
+  `OperationContext.sessionLinked` — only the structured REST endpoints in
+  `webchat.controller.ts` do. So any booking attempt made via plain chat
+  text on web always looks "not authenticated" to `initiateBooking`'s
+  web-app gate (`executor.ts` ~line 284), even for an account that is
+  genuinely signed in right now. Needs `sessionLinked` threaded from the
+  webchat session into the async AI job payload (`inbox.worker.ts`'s
+  `processAi` → `ai.service.ts` → `agentService.ts`).
+- The free-text AI path has no visibility into the already-accumulated
+  `BookingDraft` (built up by the structured cards) — combined with
+  `SlidingWindowConversationManager`'s 15-message window, a user typing
+  free text mid-flow can get asked to re-supply fields the cards already
+  captured. Needs either the AI context to read `BookingDraft` as ground
+  truth before replying, or the structured-card messages to carry the
+  actual field values in readable text so they survive the window.
+
 ### Already done this session (do not redo — verify still live, then move on)
 
 **1. Web-channel booking auth no longer uses phone login.**
