@@ -5,9 +5,18 @@ import { markChatReturnPending } from "@/lib/preSigninChat";
 interface Props {
   status: "active" | "resolved";
   payload: AccountPromptPayload;
+  resolvedPayload?: { superseded?: boolean };
 }
 
-export default function AccountPromptCard({ status, payload }: Props) {
+export default function AccountPromptCard({ status, payload, resolvedPayload }: Props) {
+  if (status === "resolved" && resolvedPayload?.superseded) {
+    return (
+      <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3 opacity-60">
+        <p className="text-[13px] text-[#5b6b66]">Superseded by a newer prompt.</p>
+      </div>
+    );
+  }
+
   if (status === "resolved") {
     return (
       <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3">

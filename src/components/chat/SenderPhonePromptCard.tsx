@@ -5,13 +5,22 @@ import type { BookQuoteResult } from "@/lib/webchat/types";
 interface Props {
   status: "active" | "resolved";
   response?: { senderPhone?: string };
+  resolvedPayload?: { superseded?: boolean };
   submitSenderPhone: (senderPhone: string) => Promise<BookQuoteResult>;
   submitting: boolean;
 }
 
-export default function SenderPhonePromptCard({ status, response, submitSenderPhone, submitting }: Props) {
+export default function SenderPhonePromptCard({ status, response, resolvedPayload, submitSenderPhone, submitting }: Props) {
   const [senderPhone, setSenderPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  if (status === "resolved" && resolvedPayload?.superseded) {
+    return (
+      <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-[#d7e4df] bg-[#f7fbf9] p-3 opacity-60">
+        <p className="text-[13px] text-[#5b6b66]">Superseded by a newer prompt.</p>
+      </div>
+    );
+  }
 
   if (status === "resolved") {
     return (
