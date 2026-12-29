@@ -22,6 +22,7 @@ import { useSessionSync } from "./hooks/useSessionSync";
 const Home = lazy(() => import("./pages/home"));
 const Blog = lazy(() => import("./pages/home/Blog"));
 const About = lazy(() => import("./pages/home/About"));
+const Onreach = lazy(() => import("./pages/home/Onreach"));
 const Terms = lazy(() => import("./pages/home/Terms"));
 const Privacy = lazy(() => import("./pages/home/Privacy"));
 const CostCalculator = lazy(() => import("./pages/home/CostCalculator"));
@@ -87,6 +88,7 @@ const AppRoutes = () => {
         <Route path="/blog" element={<Blog />} />
         <Route path="/blog/:slug" element={<Blog />} />
         <Route path="/about" element={<About />} />
+        <Route path="/onreach" element={<Onreach />} />
         <Route path="/cost-calculator" element={<CostCalculator />} />
         <Route path="/faq" element={<FAQ />} />
         <Route path="/track" element={<Track />} />
