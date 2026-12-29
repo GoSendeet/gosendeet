@@ -6,7 +6,7 @@ import { Package, Truck, MapPin, Building2, Mail, Phone } from "lucide-react";
 // Onreach is a separate legal entity (Onreach Ltd) being set up for its own
 // Meta Business verification, so it must not carry GoSendeet's own site chrome.
 // Hosted here as a page for now; move it to its own domain/site once ready
-// to deploy, per the Direction 2 ("Bold brand-forward") mockup.
+// to deploy, per the Direction 1 ("Minimal / SaaS") mockup.
 const SERVICES = [
   { icon: Package, label: "Pickup & Delivery", description: "Fast, reliable pickup and delivery across Lagos and beyond." },
   { icon: Truck, label: "Courier Network", description: "A trusted network for secure and timely deliveries nationwide." },
@@ -27,7 +27,7 @@ const Onreach = () => {
       />
 
       {/* Header */}
-      <header className="flex items-center justify-between px-6 md:px-12 py-5 max-w-6xl mx-auto">
+      <header className="flex items-center justify-between px-6 md:px-12 py-6 max-w-5xl mx-auto border-b border-neutral200">
         <span className="font-clash font-bold text-xl text-[#064E3B]">Onreach</span>
         <nav className="hidden md:flex items-center gap-8 text-sm text-neutral600">
           <a href="#about" className="hover:text-[#064E3B] transition-colors">About</a>
@@ -37,31 +37,34 @@ const Onreach = () => {
       </header>
 
       {/* Hero */}
-      <section className="hero-gradient rounded-3xl md:mx-6 mx-4 overflow-hidden">
-        <div className="max-w-6xl mx-auto px-8 md:px-16 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
-          <div>
-            <h1 className="font-clash font-bold text-5xl md:text-6xl text-white leading-tight mb-5">
-              Onreach
-            </h1>
-            <p className="text-white/90 text-lg md:text-xl mb-8 max-w-md">
-              Logistics, delivery, and distribution built for businesses and individuals.
-            </p>
-            <a
-              href="#contact"
-              className="inline-block bg-white text-[#064E3B] font-semibold px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
-            >
-              Get in touch
-            </a>
+      <section className="max-w-5xl mx-auto px-6 md:px-12 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+        <div>
+          <h1 className="font-clash font-bold text-5xl md:text-6xl text-black leading-tight mb-5">
+            Onreach
+          </h1>
+          <p className="text-neutral600 text-lg md:text-xl mb-8 max-w-md">
+            Logistics, delivery, and distribution built for businesses and individuals.
+          </p>
+          <a
+            href="#services"
+            className="inline-block bg-[#064E3B] text-white font-semibold px-6 py-3 rounded-full hover:bg-[#043527] transition-colors"
+          >
+            Our Services
+          </a>
+        </div>
+        <div className="hidden md:flex justify-center items-center gap-1 text-[#064E3B]">
+          <div className="flex flex-col gap-2 opacity-60">
+            <span className="block h-0.5 w-8 rounded-full bg-current" />
+            <span className="block h-0.5 w-5 rounded-full bg-current" />
+            <span className="block h-0.5 w-3 rounded-full bg-current" />
           </div>
-          <div className="hidden md:flex justify-center">
-            <Truck className="text-white/90" size={180} strokeWidth={1.25} />
-          </div>
+          <Truck size={160} strokeWidth={1.25} />
         </div>
       </section>
 
       {/* About */}
-      <section id="about" className="max-w-6xl mx-auto px-6 md:px-12 py-16 md:py-20">
-        <h2 className="font-clash font-bold text-3xl text-[#064E3B] mb-4">About Onreach</h2>
+      <section id="about" className="max-w-5xl mx-auto px-6 md:px-12 py-14 md:py-16 border-t border-neutral200">
+        <h2 className="font-clash font-bold text-3xl text-black mb-4">About Onreach</h2>
         <p className="text-neutral600 leading-relaxed max-w-2xl">
           Onreach Ltd is a logistics and delivery company based in Lagos, Nigeria,
           providing reliable logistics, delivery, and distribution solutions for
@@ -70,8 +73,8 @@ const Onreach = () => {
       </section>
 
       {/* Services */}
-      <section id="services" className="max-w-6xl mx-auto px-6 md:px-12 pb-16 md:pb-24">
-        <h2 className="font-clash font-bold text-3xl text-[#064E3B] mb-8">Our Services</h2>
+      <section id="services" className="max-w-5xl mx-auto px-6 md:px-12 py-14 md:py-16 border-t border-neutral200">
+        <h2 className="font-clash font-bold text-3xl text-black mb-8">Our Services</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {SERVICES.map(({ icon: Icon, label, description }) => (
             <div
@@ -90,30 +93,34 @@ const Onreach = () => {
 
       {/* Footer */}
       <footer id="contact" className="bg-[#022C22] text-white">
-        <div className="max-w-6xl mx-auto px-6 md:px-12 py-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <span className="font-clash font-semibold text-lg">Onreach</span>
-          <div className="flex flex-col md:flex-row gap-4 md:gap-8 text-sm text-white/80">
-            <span className="flex items-start gap-2">
-              <MapPin size={16} className="mt-0.5 shrink-0" />
-              19 Bankole Araba Street, off Cacatin Road, Mosan, Ipaja, Lagos, Nigeria
-            </span>
-            <a href="mailto:maikieepilat.oke@gmail.com" className="flex items-center gap-2 hover:text-white">
-              <Mail size={16} />
-              maikieepilat.oke@gmail.com
-            </a>
-            <a href="tel:+2348162699622" className="flex items-center gap-2 hover:text-white">
-              <Phone size={16} />
-              +234 816 269 9622
-            </a>
-          </div>
-        </div>
-        <div className="max-w-6xl mx-auto px-6 md:px-12 pb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-2 text-xs text-white/50">
-          <span>© {year} Onreach Ltd. All rights reserved.</span>
-          <span className="flex gap-4">
-            <a href="/privacy" className="hover:text-white/80">Privacy Policy</a>
-            <a href="/terms" className="hover:text-white/80">Terms</a>
-            <a href="/" className="hover:text-white/80">A product by GoSendeet</a>
+        <div className="max-w-5xl mx-auto px-6 md:px-12 py-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
+          <span className="font-clash font-semibold">Onreach</span>
+          <span
+            className="flex items-center gap-1.5 text-white/70"
+            title="19 Bankole Araba Street, off Cacatin Road, Mosan, Ipaja, Lagos, Nigeria"
+          >
+            <MapPin size={14} />
+            Registered Address: Lagos, Nigeria
           </span>
+          <a
+            href="mailto:maikieepilat.oke@gmail.com"
+            className="flex items-center gap-1.5 text-white/70 hover:text-white"
+          >
+            <Mail size={14} />
+            maikieepilat.oke@gmail.com
+          </a>
+          <a href="tel:+2348162699622" className="flex items-center gap-1.5 text-white/70 hover:text-white">
+            <Phone size={14} />
+            +234 816 269 9622
+          </a>
+          <span className="flex gap-4 text-xs">
+            <a href="/privacy" className="text-white/70 hover:text-white">Privacy Policy</a>
+            <a href="/terms" className="text-white/70 hover:text-white">Terms</a>
+          </span>
+        </div>
+        <div className="max-w-5xl mx-auto px-6 md:px-12 pb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-1 text-xs text-white/40">
+          <span>© {year} Onreach Ltd. All rights reserved.</span>
+          <a href="/" className="hover:text-white/70">A product by GoSendeet</a>
         </div>
       </footer>
     </div>
