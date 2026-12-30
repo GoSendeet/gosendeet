@@ -29,7 +29,7 @@ const Onreach = () => {
       {/* Header */}
       <header className="flex items-center justify-between px-6 md:px-12 py-6 max-w-5xl mx-auto border-b border-neutral200">
         <span className="font-clash font-bold text-xl text-[#064E3B]">Onreach</span>
-        <nav className="hidden md:flex items-center gap-8 text-sm text-neutral600">
+        <nav className="flex items-center gap-4 md:gap-8 text-xs md:text-sm text-neutral600">
           <a href="#about" className="hover:text-[#064E3B] transition-colors">About</a>
           <a href="#services" className="hover:text-[#064E3B] transition-colors">Services</a>
           <a href="#contact" className="hover:text-[#064E3B] transition-colors">Contact</a>
@@ -37,12 +37,12 @@ const Onreach = () => {
       </header>
 
       {/* Hero */}
-      <section className="max-w-5xl mx-auto px-6 md:px-12 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+      <section className="max-w-5xl mx-auto px-6 md:px-12 py-12 md:py-24 grid md:grid-cols-2 gap-8 md:gap-10 items-center">
         <div>
-          <h1 className="font-clash font-bold text-5xl md:text-6xl text-black leading-tight mb-5">
+          <h1 className="font-clash font-bold text-4xl sm:text-5xl md:text-6xl text-black leading-tight mb-4 md:mb-5">
             Onreach
           </h1>
-          <p className="text-neutral600 text-lg md:text-xl mb-8 max-w-md">
+          <p className="text-neutral600 text-base md:text-xl mb-6 md:mb-8 max-w-md">
             Logistics, delivery, and distribution built for businesses and individuals.
           </p>
           <a
@@ -75,7 +75,7 @@ const Onreach = () => {
       {/* Services */}
       <section id="services" className="max-w-5xl mx-auto px-6 md:px-12 py-14 md:py-16 border-t border-neutral200">
         <h2 className="font-clash font-bold text-3xl text-black mb-8">Our Services</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           {SERVICES.map(({ icon: Icon, label, description }) => (
             <div
               key={label}
@@ -93,14 +93,11 @@ const Onreach = () => {
 
       {/* Footer */}
       <footer id="contact" className="bg-[#022C22] text-white">
-        <div className="max-w-5xl mx-auto px-6 md:px-12 py-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
+        <div className="max-w-5xl mx-auto px-6 md:px-12 py-8 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6 sm:gap-y-3 text-sm">
           <span className="font-clash font-semibold">Onreach</span>
-          <span
-            className="flex items-center gap-1.5 text-white/70"
-            title="19 Bankole Araba Street, off Cacatin Road, Mosan, Ipaja, Lagos, Nigeria"
-          >
-            <MapPin size={14} />
-            Registered Address: Lagos, Nigeria
+          <span className="flex items-center gap-1.5 text-white/70">
+            <MapPin size={14} className="shrink-0" />
+            19 Bankole Araba Street, off Cacatin Road, Mosan, Ipaja, Lagos, Lagos State, Nigeria
           </span>
           <a
             href="mailto:maikieepilat.oke@gmail.com"
